@@ -1,6 +1,6 @@
 [project]
 name = "aimm-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "AI-rated alerts for marketplace listings"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -18,6 +18,7 @@ classifiers = [
 ]
 dependencies = [
   "inflect>=7.0.0",
+  "jinja2>=3.0.0",
   "parsedatetime>=2.5",
   "pillow>=10.0.0",
   "pyparsing>=3.1.0",

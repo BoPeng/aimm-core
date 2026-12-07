@@ -13,6 +13,8 @@ type key) and the class a provider is:
 - ``[marketplace.<name>]``: ``aimm_core.marketplaces``, ``market_type``,
   a ``Marketplace`` (``marketplaces.base``);
 - ``[ai.<name>]``: ``aimm_core.ai``, ``provider``, an ``AIBackend`` (``ai``);
+- ``[email.<name>]``: ``aimm_core.email``, ``type``, a channel (a ``NotificationConfig``)
+  whose ``section_kind`` is ``"email"``;
 - ``[notification.<name>]``: ``aimm_core.notification``, ``type``, a channel:
   a ``NotificationConfig`` subclass (``notification``);
 - ``[storage.<name>]``: ``aimm_core.store``, ``provider``, a ``Store``
@@ -256,6 +258,7 @@ class Registry(Dict[str, Type[T]]):
         nouns: str,
         builtins: Mapping[str, type] | None = None,
         detect: Callable[["Registry", Mapping[str, Any]], List[str]] | None = None,
+        packages: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__()
         # the entry point group, and the class every provider must be a subclass of
@@ -271,6 +274,8 @@ class Registry(Dict[str, Type[T]]):
         self.nouns = nouns
         # the providers a section's options belong to, for a section that names none
         self.detect = detect
+        # the packages of providers that are not in aimm-<provider>
+        self.packages = dict(packages or {})
         # plugins that could not be loaded: name -> the error
         self.errors: Dict[str, str] = {}
         self._loaded = False
@@ -369,7 +374,9 @@ class Registry(Dict[str, Type[T]]):
             return f"{what} could not be loaded: {self.errors[provider]}."
         if not len(self):
             return f"{what} is not installed. {self.missing_message()}"
-        install = f"Install its plugin (pip install aimm-{provider})."
+        install = (
+            f"Install its plugin (pip install {self.packages.get(provider, f'aimm-{provider}')})."
+        )
         return (
             f"{what} is not installed; the installed {self.nouns} are {', '.join(self)}. {install}"
         )
@@ -417,7 +424,7 @@ def registries() -> Dict[str, Registry]:
     """The registry of each family, by the kind of section it serves ("ai", ...)."""
     # imported here: the families import this module
     from .ai import supported_ai_backends
-    from .channels import supported_channels
+    from .channels import supported_channels, supported_emails
     from .marketplaces import supported_marketplaces
     from .store import supported_stores
 
@@ -425,13 +432,14 @@ def registries() -> Dict[str, Registry]:
         supported_marketplaces,  # type: ignore[list-item]
         supported_ai_backends,
         supported_channels,
+        supported_emails,
         supported_stores,
     ]
     return {r.section: r for r in found}
 
 
 def registry(kind: str) -> Registry:
-    """The registry of a kind of sections: "marketplace", "ai", "notification" or "storage"."""
+    """The registry of a kind of sections: "marketplace", "ai", "notification", "email" or "storage"."""
     found = registries()
     if kind not in found:
         raise ValueError(f"There are no {kind} plugins.")

@@ -10,7 +10,7 @@ import pytest
 
 from aimm_core import plugins
 from aimm_core.ai import supported_ai_backends
-from aimm_core.channels import supported_channels
+from aimm_core.channels import supported_channels, supported_emails
 from aimm_core.marketplaces import supported_marketplaces
 from aimm_core.notification import (
     CHANNEL,
@@ -84,18 +84,21 @@ def test_every_family_has_a_registry() -> None:
         "marketplace": supported_marketplaces,
         "ai": supported_ai_backends,
         "notification": supported_channels,
+        "email": supported_emails,
         "storage": supported_stores,
     }
     assert {kind: r.group for kind, r in registries().items()} == {
         "marketplace": "aimm_core.marketplaces",
         "ai": "aimm_core.ai",
         "notification": "aimm_core.notification",
+        "email": "aimm_core.email",
         "storage": "aimm_core.store",
     }
     assert {kind: r.type_key for kind, r in registries().items()} == {
         "marketplace": "market_type",
         "ai": "provider",
         "notification": "type",
+        "email": "type",
         "storage": "provider",
     }
     with pytest.raises(ValueError, match="There are no region plugins"):

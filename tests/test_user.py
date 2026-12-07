@@ -67,7 +67,8 @@ def test_a_user_names_who_receives(pager: None, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_the_options_of_the_installed_channels(pager: None) -> None:
-    assert recipient_options() == {"demo_chat", "pager_number"}
+    # "email" is the recipient of aimm's own smtp provider
+    assert recipient_options() == {"demo_chat", "pager_number", "email"}
     assert {"demo_token", "pager_url"} <= set(sending_options())
     assert not set(recipient_options()) & set(sending_options())
 
@@ -76,9 +77,12 @@ def test_the_options_of_the_installed_channels(pager: None) -> None:
     ("values", "error"),
     [
         ({"demo_token": "t"}, "sets demo_token: a user names who receives"),
-        ({"digest_at": "08:00"}, "the digest .digest_at., belong in notification"),
+        ({"digest_at": "08:00"}, "the digest .digest_at., belong in email"),
         ({"color": "red"}, "has no option color: no installed notification channel has it"),
-        ({"notify_with": [1]}, "notify_with must be a list of notification section names"),
+        (
+            {"notify_with": [1]},
+            "notify_with must be a list of email or notification section names",
+        ),
         ({"remind": [1]}, "remind must be a time"),
         ({"remind": "10 minutes"}, "remind must be at least 1 hour"),
         ({"max_retries": "many"}, "max_retries must be an integer"),
