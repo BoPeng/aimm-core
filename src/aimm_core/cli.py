@@ -2,9 +2,9 @@
 
 ``aimm run`` runs an engine on the base config, ``~/.aimm/config.toml`` (``AIMM_HOME`` sets
 another folder). ``--config FILE`` lays your own file over it: the two are one
-configuration. For several users, put a file for each in ``~/.aimm/config.d``: each ``*.toml``
-there is a user named after it (``alice.toml`` is ``alice``), laid over the base. The SQLite
-database (``aimm.db``) and the log are kept next to the base config.
+configuration, of an account named after the file (``default`` without one). Each account
+has its own SQLite database (``<account>.db``) and log (``<account>.log``) next to the base
+config.
 
 ``aimm check URL...`` runs the pipeline on listings, as a search would, and says what it would
 decide; nothing is recorded, and nothing is sent unless ``--notify`` asks for it.
@@ -50,10 +50,10 @@ PLUGIN_GROUPS = (
 COMMANDS_GROUP = "aimm_core.commands"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 CONFIG_NAME = "config.toml"
-# beside the base config: a file for each user
-CONFIG_DIR = "config.d"
-DATABASE_NAME = "aimm.db"
-LOG_NAME = "aimm.log"
+# the default account's database, and the name aimm's one database had
+DATABASE_NAME = "default.db"
+OLD_DATABASE_NAME = "aimm.db"
+LOG_NAME = "default.log"
 
 
 def versions() -> List[Tuple[str, str]]:
@@ -95,6 +95,24 @@ def layer_file(base: Path | None, layer: Path | None) -> Path | None:
     return None if layer == base_config(base).resolve() else layer
 
 
+def account_name(layer: Path | None) -> str:
+    """The account of a run: the name of its ``--config`` file, else ``default``.
+
+    Its database and log, beside the base config, are named after it.
+    """
+    return "default" if layer is None else layer.stem
+
+
+def keep_old_database(folder: Path) -> None:
+    """Make the database aimm kept as ``aimm.db`` the default account's."""
+    if (folder / DATABASE_NAME).exists() or not (folder / OLD_DATABASE_NAME).exists():
+        return
+    for suffix in ("", "-wal", "-shm"):
+        old = folder / f"{OLD_DATABASE_NAME}{suffix}"
+        if old.exists():
+            old.rename(folder / f"{DATABASE_NAME}{suffix}")
+
+
 def log_level(verbose: bool) -> Tuple[int, str | None]:
     """The level of the log, and a warning for a bad AIMM_LOG_LEVEL.
 
@@ -114,8 +132,8 @@ def log_level(verbose: bool) -> Tuple[int, str | None]:
     return logging.getLevelName(name), None
 
 
-def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
-    """The engine's logger: to the terminal, and to a log file in ``log_dir``."""
+def setup_logging(verbose: bool, log_dir: Path | None, account: str = "default") -> logging.Logger:
+    """The engine's logger: to the terminal, and to the account's log file in ``log_dir``."""
     from rich.logging import RichHandler
 
     level, warning = log_level(verbose)
@@ -127,7 +145,7 @@ def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
     if log_dir is not None and log_dir.is_dir():
         handlers.append(
             RotatingFileHandler(
-                log_dir / LOG_NAME, encoding="utf-8", maxBytes=1024 * 1024, backupCount=5
+                log_dir / f"{account}.log", encoding="utf-8", maxBytes=1024 * 1024, backupCount=5
             )
         )
     logging.basicConfig(level="DEBUG", format="%(message)s", handlers=handlers, force=True)
@@ -159,15 +177,13 @@ def open_engine(
     base = base_config(path)
     ensure_home(base.parent)
     files = [p.expanduser().resolve() for p in tenants]
-    source = FileSource(
-        base,
-        files,
-        logger=logger,
-        layer=layer_file(path, layer),
-        directory=base.parent / CONFIG_DIR,
-    )
+    own = layer_file(path, layer)
+    source = FileSource(base, files, logger=logger, layer=own)
+    account = account_name(own)
+    if account == "default":
+        keep_old_database(base.parent)
     engine_options = EngineOptions(
-        store_defaults={"path": str(base.parent / DATABASE_NAME)}, **options
+        store_defaults={"path": str(base.parent / f"{account}.db")}, **options
     )
     return Engine(source, engine_options, logger=logger)
 
@@ -206,7 +222,8 @@ def run_command(args: argparse.Namespace) -> int:
 
     base = base_config(args.path)
     ensure_home(base.parent)
-    logger = setup_logging(args.verbose, base.parent)
+    own = args.layer if args.layer is not None and args.layer.resolve() != base else None
+    logger = setup_logging(args.verbose, base.parent, account=account_name(own))
     if args.layer is not None and not args.layer.expanduser().exists():
         logger.error(f"""{hilight("[Config]", "fail")} No such file: {args.layer}.""")
         return 1
@@ -218,7 +235,7 @@ def run_command(args: argparse.Namespace) -> int:
     snapshot = engine.source.snapshot()
     if not snapshot.tenants and snapshot.error is None:
         logger.error(
-            f"""{hilight("[Config]", "fail")} Nothing to run: {base} has no items, and there is no file in {base.parent / CONFIG_DIR}."""
+            f"""{hilight("[Config]", "fail")} Nothing to run: {args.layer or base} has no items."""
         )
         return 1
     try:
@@ -246,7 +263,7 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
         if len(engine.tenants) > 1:
             names = ", ".join(sorted(engine.tenants))
             logger.error(
-                f"""{hilight("[Check]", "fail")} Several users ({names}): choose one's file with --config."""
+                f"""{hilight("[Check]", "fail")} Several accounts ({names}): choose one's file with --config."""
             )
             return 1
         tenant = next(iter(engine.tenants.values()))
@@ -286,11 +303,14 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
             logger.info(
                 f"""{hilight("[Check]", "info")} A search would decide: {hilight(result.decision)} (rating threshold {result.threshold})."""
             )
-            if tenant.user is not None:
-                user = User(tenant.user, tenant.logger, tenant.store)
+            told = result.item.notify
+            for user_config in tenant.users:
+                if told is not None and user_config.name not in told:
+                    continue
+                user = User(user_config, tenant.logger, tenant.store, account=tenant.name)
                 status = user.notification_status(result.listing)
                 logger.info(
-                    f"""{hilight("[Notify]", "info")} The user: {status.name.lower().replace("_", " ")}."""
+                    f"""{hilight("[Notify]", "info")} User {user.name}: {status.name.lower().replace("_", " ")}."""
                 )
                 if args.notify:
                     await asyncio.to_thread(

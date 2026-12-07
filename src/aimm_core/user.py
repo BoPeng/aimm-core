@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from logging import Logger
-from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Set, Tuple
+from typing import TYPE_CHECKING, Any, Collection, Dict, List, Mapping, Set, Tuple
 
 from .ai import AIResponse
 from .channels import Channel, channel_classes, channel_options
@@ -130,8 +130,26 @@ def sending_options() -> Tuple[str, ...]:
     )
 
 
+def user_tables(
+    section: Mapping[str, Any], account: str, named: Collection[str]
+) -> Dict[str, Dict[str, Any]]:
+    """The users of the ``[user]`` section, by name, as the options each sets.
+
+    ``[user.<name>]`` is a user. Options of a plain ``[user]`` are those of the account's own
+    user, named after the account. That user is added when there is no user at all, or when
+    an item or marketplace names it (``named``: the names in their ``notify``).
+    """
+    users = {
+        k: dict(v) for k, v in section.items() if isinstance(v, Mapping) and k != "recipients"
+    }
+    plain = {k: v for k, v in section.items() if k not in users}
+    if plain or not users or account in named:
+        users[account] = {**plain, **users.get(account, {})}
+    return users
+
+
 def user_section(name: str, values: Mapping[str, Any]) -> UserConfig:
-    """The ``[user]`` section, from the values in the config file.
+    """One user (``[user.<name>]``), from the values in the config file.
 
     Raises ValueError for an option that belongs in a section (how messages are sent, the
     digest) and for one that neither a user nor an installed channel has.
@@ -192,14 +210,18 @@ class User:
         config: UserConfig,
         logger: Logger | None = None,
         store: "StoreScope | None" = None,
+        account: str | None = None,
     ) -> None:
+        # the account's own user keeps the keys of a one-user account
+        self.account = account
         self.name = config.name
         self.config = config
         self.logger = logger
         self.store = store
 
-    def notified_key(self: "User", listing: Listing) -> Tuple[str, str, str]:
-        return (CacheType.USER_NOTIFIED.value, listing.marketplace, listing.id)
+    def notified_key(self: "User", listing: Listing) -> Tuple[str, ...]:
+        key = (CacheType.USER_NOTIFIED.value, listing.marketplace, listing.id)
+        return key if self.account in (None, self.name) else (*key, self.name)
 
     def _now(self: "User") -> datetime:
         return datetime.fromtimestamp(self.store.now()) if self.store else datetime.now()

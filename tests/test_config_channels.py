@@ -119,7 +119,9 @@ def test_the_digest_goes_through_sections_with_digest_at(tmp_path: Path) -> None
 
 
 def test_notify_with_names_sections_that_exist(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match=r"\[user\]: There is no notification\.nope section"):
+    with pytest.raises(
+        ValueError, match=r"\[user\.default\]: There is no notification\.nope section"
+    ):
         _load(tmp_path, '[user]\ndemo_chat = "1"\nnotify_with = ["nope"]\n')
 
 

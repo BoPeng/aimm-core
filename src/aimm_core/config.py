@@ -46,7 +46,7 @@ from .plugins import Provider, provider_classes, registry
 from .redact import hidden_errors
 from .region import RegionConfig
 from .store import StorageConfig, storage_section
-from .user import USER, UserConfig, user_section
+from .user import UserConfig, user_section, user_tables
 from .utils import MonitorConfig, hilight, merge_dicts
 
 # aimm's own kinds of sections; "monitor" is one table, the others hold named sections
@@ -61,8 +61,10 @@ CORE_SECTIONS: Tuple[str, ...] = (
     "region",
     "storage",
 )
+# the account of a config read without a name
+ACCOUNT = "default"
 # the sections the monitor cannot run without
-REQUIRED_SECTIONS: Tuple[str, ...] = ("marketplace", "user", "item")
+REQUIRED_SECTIONS: Tuple[str, ...] = ("marketplace", "item")
 
 
 def system_config_files() -> List[Path]:
@@ -144,6 +146,7 @@ class Config:
     monitor: MonitorConfig
     ai: Dict[str, AIConfig]
     # who the tenant is, and how it is notified: the one [user] section
+    users: Dict[str, UserConfig]
     user: UserConfig
     notification: Dict[str, NotificationConfig]
     marketplace: Dict[str, MarketplaceConfig]
@@ -157,8 +160,14 @@ class Config:
     # the top-level tables plugins own, as in the files: {table: value}
     owned: Dict[str, Any]
 
-    def __init__(self: "Config", config_files: List[Path], logger: Logger | None = None) -> None:
+    def __init__(
+        self: "Config",
+        config_files: List[Path],
+        logger: Logger | None = None,
+        account: str = ACCOUNT,
+    ) -> None:
         """The config of the user's files, read in order (later files win)."""
+        self.account = account
         system, user = load_config_dicts(config_files, logger)
         self._load(system, user, logger)
 
@@ -169,6 +178,7 @@ class Config:
         logger: Logger | None = None,
         *,
         partial: bool = False,
+        account: str = ACCOUNT,
     ) -> "Config":
         """The config of sections given as data ({"item": {"bike": {...}}, ...}), not files.
 
@@ -176,7 +186,11 @@ class Config:
         not changed.
         """
         return cls.from_dicts(
-            load_system_config(logger), copy.deepcopy(dict(data)), logger, partial=partial
+            load_system_config(logger),
+            copy.deepcopy(dict(data)),
+            logger,
+            partial=partial,
+            account=account,
         )
 
     @classmethod
@@ -187,6 +201,7 @@ class Config:
         logger: Logger | None = None,
         *,
         partial: bool = False,
+        account: str = ACCOUNT,
     ) -> "Config":
         """Build a Config from already-parsed dicts without mutating them.
 
@@ -195,6 +210,7 @@ class Config:
         (marketplace, user, item), as while it is being written.
         """
         obj = cls.__new__(cls)
+        obj.account = account
         obj._load(system, user, logger, partial=partial)
         return obj
 
@@ -221,10 +237,10 @@ class Config:
         self.get_notification_config(config)
         self.get_email_config(config)
         self.get_marketplace_config(config)
-        self.get_user_config(config)
         self.get_region_config(config)
         self.get_storage_config(config)
         self.get_item_config(config, logger)
+        self.get_user_config(config)
         self.validate_ais()
         if not partial:
             self.validate_marketplaces()
@@ -256,12 +272,7 @@ class Config:
             if key == "monitor":
                 continue
             if key == "user":
-                tables = [k for k, v in value.items() if isinstance(v, dict)]
-                if tables:
-                    raise ValueError(
-                        f"[user] is one section of options, for the one user of the config: "
-                        f"write [user], not [user.{tables[0]}]."
-                    )
+                continue
                 continue
             for name, section in value.items():
                 if not isinstance(section, dict):
@@ -354,7 +365,18 @@ class Config:
             )
 
     def get_user_config(self: "Config", config: Dict[str, Any]) -> None:
-        self.user = user_section(USER, config.get("user", {}))
+        """The users: [user.<name>], a plain [user], or one added for the account."""
+        sections = [*self.marketplace.values(), *self.item.values()]
+        named = {name for section in sections for name in section.notify or []}
+        tables = user_tables(config.get("user", {}), self.account, named)
+        self.users = {name: user_section(name, values) for name, values in tables.items()}
+        # the account's own user, else the first: for what needs only one
+        self.user = self.users.get(self.account) or next(iter(self.users.values()))
+        unknown = sorted(named - set(self.users))
+        if unknown:
+            raise ValueError(
+                f"notify names {', '.join(unknown)}: there is no [user.{unknown[0]}] section."
+            )
 
     def get_region_config(self: "Config", config: Dict[str, Any]) -> None:
         self.region = {}
@@ -484,12 +506,13 @@ class Config:
             marketplace_class(marketplace).validate_config(marketplace)
 
     def expand_notifications(self: "Config") -> None:
-        """Set up the user's channels: one for each section the user receives."""
-        try:
-            sections = channel_sections(self.notification, self.email)
-            self.user._channels = user_channels(self.user, sections)
-        except ValueError as e:
-            raise ValueError(f"[user]: {e}") from e
+        """Set up each user's channels: one for each section the user receives."""
+        sections = channel_sections(self.notification, self.email)
+        for name, user in self.users.items():
+            try:
+                user._channels = user_channels(user, sections)
+            except ValueError as e:
+                raise ValueError(f"[user.{name}]: {e}") from e
 
     def item_configs(self: "Config") -> List[ItemConfig]:
         """Every item's config for every marketplace it is searched in."""

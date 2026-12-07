@@ -354,10 +354,14 @@ def reconsider(
         return True
     if record.stage != NOTIFIED:
         return False
-    user = tenant.user
-    return user is not None and User(user, store=tenant.store).notification_status(
-        listing, compare_hash=False
-    ) in (NotificationStatus.EXPIRED, NotificationStatus.LISTING_DISCOUNTED)
+    due = (NotificationStatus.EXPIRED, NotificationStatus.LISTING_DISCOUNTED)
+    return any(
+        User(user, store=tenant.store, account=tenant.name).notification_status(
+            listing, compare_hash=False
+        )
+        in due
+        for user in tenant.users_for(item_config, marketplace_config)
+    )
 
 
 async def seen(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
@@ -524,7 +528,7 @@ async def decide(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
         tenant.counter.increment(CounterItem.EXCLUDED_LISTING, item_config.name)
         return
     tenant.counter.increment(CounterItem.NEW_VALIDATED_LISTING, item_config.name)
-    if tenant.user is None:
+    if not tenant.users_for(item_config, marketplace_config):
         return
     group = entry.run
     # the listing waits for its message; one message (job) per search
@@ -575,9 +579,11 @@ async def notify(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
 
 
 async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[str, Any]]) -> None:
-    user_config = tenant.user
     target = tenant.target(payload["item"], payload["marketplace"])
-    if user_config is None or target is None or not waiting:
+    if target is None or not waiting:
+        return
+    users = tenant.users_for(target[0], target[1])
+    if not users:
         return
     item_config = target[0]
     listings: List[Listing] = []
@@ -591,9 +597,12 @@ async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[st
             continue
         listings.append(listing)
         ratings.append(AIResponse(**value["rating"]))
-    user = User(user_config, tenant.logger, tenant.store)
-    for group, group_ratings in message_groups(listings, ratings):
-        await asyncio.to_thread(user.notify, group, group_ratings, item_config, days=tenant.days)
+    for user_config in users:
+        user = User(user_config, tenant.logger, tenant.store, account=tenant.name)
+        for group, group_ratings in message_groups(listings, ratings):
+            await asyncio.to_thread(
+                user.notify, group, group_ratings, item_config, days=tenant.days
+            )
     tenant.logger.info(
         f"""{hilight("[Search]", "succ")} {hilight(str(len(listings)))} new listing(s) of {item_config.name}."""
     )
@@ -708,10 +717,11 @@ def separate_types(tenant: "Tenant") -> List[str]:
 
 
 async def digest(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
-    """Send the user's daily digest if it is due, after checking which listings sold."""
-    user_config = tenant.user
-    if user_config is None:
+    """Send the account's daily digest if it is due, after checking which listings sold."""
+    audience = tenant.audience()
+    if not audience.channels():
         return
+    user_config = audience
     windows = pending_digest_windows(tenant.store, user_config)
     if windows:
         # the check runs just after the cutoff; its findings belong to this digest

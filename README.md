@@ -24,15 +24,36 @@ git+https://github.com/...`).
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
 removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
-## Configuration files
+## Configuration files and accounts
 
 - `~/.aimm/config.toml` is the configuration (`AIMM_HOME` sets another folder).
-- `aimm run --config mine.toml` lays your own file over it: one configuration, one user.
-- For several users, give each a file in `~/.aimm/config.d`, e.g. `config.d/jennifer.toml`,
-  and edit it with `aimm configure --config ~/.aimm/config.d/jennifer.toml`. Every `*.toml`
-  there is run, as a user named after it, over `config.toml`; one with a mistake is left out
-  and the others run. Items in `config.toml` stay your own: the users of `config.d` get
-  everything else in it, so give each their own `[user]` to say where alerts go.
+- `aimm run --config tom.toml` lays that file over it. The two are one configuration, of the
+  **account** `tom`; without `--config` the account is `default`.
+- Each account has its own database and log, `~/.aimm/tom.db` and `tom.log`, so
+  `aimm run --config tom.toml` and `aimm run --config jen.toml` can run side by side.
+
+## Users
+
+An account notifies its users. None needs to be written: without a `[user]` section there is
+one user, named after the account, who receives every email and notification section.
+
+```toml
+[user.jen]
+email = "jen@example.com"
+
+[user.bob]
+telegram_chat_id = "123456"
+notify_with = ["notification.telegram"]   # all sections if unset
+remind = "3 days"                          # tell again if still for sale
+
+[item.bike]
+search_phrases = "road bike"
+notify = ["jen"]                           # every user if unset
+```
+
+A plain `[user]` section holds the options of the account's own user. When there are
+`[user.NAME]` sections, that user is added only if an item or marketplace names it in
+`notify`.
 
 ## Email
 

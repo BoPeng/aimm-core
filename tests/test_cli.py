@@ -40,7 +40,9 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def quiet(monkeypatch: pytest.MonkeyPatch) -> None:
     """The commands log to the "aimm" logger, without setting up the process's logging."""
-    monkeypatch.setattr(cli, "setup_logging", lambda verbose, log_dir: logging.getLogger("aimm"))
+    monkeypatch.setattr(
+        cli, "setup_logging", lambda verbose, log_dir, **kwargs: logging.getLogger("aimm")
+    )
 
 
 @pytest.fixture
@@ -91,38 +93,6 @@ def test_run_without_items_or_tenants_says_so(
 
 
 @pytest.mark.usefixtures("home")
-def test_run_runs_a_user_of_each_file_in_config_d(
-    tmp_path: Path, pages: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    base = CONFIG.split("[user]")[0]
-    (tmp_path / "config.toml").write_text(base, encoding="utf-8")
-    (tmp_path / "config.d").mkdir()
-    for name in ("alice", "bob"):
-        (tmp_path / "config.d" / f"{name}.toml").write_text(
-            f'[user]\ndemo_chat = "{name}"\n[item.bike]\nsearch_phrases = "bike"\n',
-            encoding="utf-8",
-        )
-    seen = []
-
-    async def run_once(self: Engine) -> None:
-        self.open()
-        seen.append(sorted(self.tenants))
-        for marketplace in self.instances(DemoMarketplace):
-            marketplace.results = {"bike": [demo_listing("1")]}
-        await self.start()
-        await self.drain()
-        await self.stop()
-
-    monkeypatch.setattr(Engine, "run", run_once)
-    assert cli.main(["run"]) == 0
-    assert seen == [["alice", "bob"]]
-    assert sorted(DemoChannel.sent_to) == [
-        ("alice", "Found 1 new bike from demo"),
-        ("bob", "Found 1 new bike from demo"),
-    ]
-
-
-@pytest.mark.usefixtures("home")
 def test_run_runs_the_engine_of_the_config(
     config: Path, pages: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -138,7 +108,7 @@ def test_run_runs_the_engine_of_the_config(
     assert cli.main(["run"]) == 0
     assert DemoChannel.sent_to == [("me", "Found 1 new bike from demo")]
     # the database is next to the config
-    assert (config.parent / "aimm.db").exists()
+    assert (config.parent / "default.db").exists()
 
 
 @pytest.mark.usefixtures("home")
@@ -149,7 +119,7 @@ def test_check_says_what_a_search_would_decide(
     assert cli.main(["check", "https://demo.example/item/5"]) == 0
     assert "Carbon bike" in caplog.text
     assert "A search would decide: [cyan]notified[/cyan]" in caplog.text
-    assert "The user: not notified" in caplog.text
+    assert "User default: not notified" in caplog.text
     assert DemoChannel.sent == []
     # asked to, it sends
     assert cli.main(["check", "5", "--notify", "--for", "bike"]) == 0

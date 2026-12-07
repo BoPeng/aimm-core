@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from aimm_core import cli
-from aimm_core.engine import DEFAULT_TENANT, Engine, EngineOptions, FileSource
+from aimm_core.engine import Engine, EngineOptions, FileSource
 from aimm_core.testing import MemoryStore
 
 BASE = """\
@@ -50,7 +50,8 @@ def source(files: Path) -> FileSource:
 
 def test_the_two_files_are_one_configuration(files: Path) -> None:
     snapshot = source(files).snapshot()
-    assert list(snapshot.tenants) == [DEFAULT_TENANT]
+    # the account is named after your file
+    assert list(snapshot.tenants) == ["mine"]
     # refined key by key, and added to
     assert snapshot.base["marketplace"]["demo"]["search_city"] == "austin"
     assert set(snapshot.base["notification"]) == {"phone", "other"}
@@ -101,6 +102,6 @@ def test_config_names_your_file_and_base_the_config_under_it(files: Path) -> Non
 
 def test_the_database_stays_beside_config_toml(files: Path, tmp_path: Path) -> None:
     engine = cli.open_engine(files, [], logging.getLogger("t"), layer=files / "mine.toml")
-    assert engine.options.store_defaults["path"] == str(files / "aimm.db")
+    assert engine.options.store_defaults["path"] == str(files / "mine.db")
     assert isinstance(engine.source, FileSource)
     assert engine.source.layer_path == files / "mine.toml"

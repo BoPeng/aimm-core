@@ -57,6 +57,8 @@ def _plain(value: Any) -> Any:
         return asdict(value)
     if isinstance(value, dict):  # e.g. item_targets: {item: {marketplace: config}}
         return {name: _plain(v) for name, v in value.items()}
+    if isinstance(value, str):  # the account's name
+        return value
     if value is None:  # no [storage.*] section
         return None
     return vars(value)
@@ -136,7 +138,10 @@ def test_parse_error_message_kept(tmp_path: Path) -> None:
         ("[marketplace.other]\nmarket_type = 'mars'\n", "market_type 'mars' is not installed"),
         ("[marketplace.demo]\ncolor = 'red'\n", "sets color, which demo marketplaces do not"),
         ("[ai.mine]\nprovider = 'mars'\n", "provider 'mars' is not installed"),
-        ("[item.car]\nsearch_phrases = 'car'\nnotify = 'bob'\n", "sets notify, which demo"),
+        (
+            "[item.car]\nsearch_phrases = 'car'\nnotify = 'bob'\n",
+            "notify names bob: there is no [user.bob] section",
+        ),
         ("[item.car]\nsearch_phrases = 'car'\nai = 'big'\n", "AI big specified in car"),
         ("[user]\ncolor = 'red'\n", "[user] has no option color"),
     ],
