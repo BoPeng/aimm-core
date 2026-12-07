@@ -33,6 +33,27 @@ from .redact import remember
 
 amm_home = Path(os.environ.get("AIMM_HOME") or Path.home() / ".aimm")
 
+# the account this process runs (--config's name), for the files plugins keep
+_account = "default"
+
+
+def set_account(name: str) -> None:
+    global _account
+    _account = name
+
+
+def account_file(name: str) -> Path:
+    """The account's own file ``name`` in aimm's home: ``<account>-<name>``.
+
+    For what a plugin keeps between runs (a login, a browser's address), so that two accounts
+    do not share it. The default account takes over a file kept under ``name`` alone.
+    """
+    path = amm_home / f"{_account}-{name}"
+    old = amm_home / name
+    if _account == "default" and old.exists() and not path.exists():
+        old.rename(path)
+    return path
+
 
 def ensure_home(home: Path | None = None) -> Path:
     """Make aimm's home directory (only its owner can read it: it holds passwords)."""

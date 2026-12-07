@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Awaitable, Dict, List, Sequence, Tuple
 
 from . import __version__
-from .utils import amm_home, ensure_home, hilight
+from .utils import amm_home, ensure_home, hilight, set_account
 
 if TYPE_CHECKING:
     from .engine import Engine
@@ -180,6 +180,7 @@ def open_engine(
     own = layer_file(path, layer)
     source = FileSource(base, files, logger=logger, layer=own)
     account = account_name(own)
+    set_account(account)
     if account == "default":
         keep_old_database(base.parent)
     engine_options = EngineOptions(

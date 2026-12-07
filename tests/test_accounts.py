@@ -60,3 +60,16 @@ def test_there_is_no_folder_of_users(home: Path) -> None:
     engine = cli.open_engine(None, [], logging.getLogger("t"))
     assert list(engine.source.snapshot().tenants) == ["default"]
     assert isinstance(engine.source, FileSource)
+
+
+def test_plugins_keep_a_file_for_each_account(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from aimm_core import utils
+
+    monkeypatch.setattr(utils, "amm_home", home)
+    monkeypatch.setattr(utils, "_account", "default")
+    (home / "facebook-session.json").write_text("kept")
+    # the default account takes over the file aimm kept without a prefix
+    assert utils.account_file("facebook-session.json") == home / "default-facebook-session.json"
+    assert (home / "default-facebook-session.json").read_text() == "kept"
+    cli.open_engine(None, [], logging.getLogger("t"), layer=home / "tom.toml")
+    assert utils.account_file("facebook-session.json") == home / "tom-facebook-session.json"
