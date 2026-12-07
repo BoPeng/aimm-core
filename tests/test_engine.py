@@ -497,6 +497,7 @@ def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None
     listing = demo_listing("1")
     now = engine.clock.time()
     tenant.store.state_set("changed/bike", now)
+    assert tenant.user is not None
     User(tenant.user, store=tenant.store, account=tenant.name).to_cache(listing)
     old = EvaluationRecord.from_listing(listing, item="bike", stage=NOTIFIED, now=now - 60)
     assert not reconsider(tenant, old, listing, item, market, now)
