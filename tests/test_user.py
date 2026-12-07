@@ -67,7 +67,8 @@ def test_a_user_names_who_receives(pager: None, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_the_options_of_the_installed_channels(pager: None) -> None:
-    assert recipient_options() == {"demo_chat", "pager_number"}
+    # "email" is the recipient of aimm's own smtp provider
+    assert recipient_options() == {"demo_chat", "pager_number", "email"}
     assert {"demo_token", "pager_url"} <= set(sending_options())
     assert not set(recipient_options()) & set(sending_options())
 

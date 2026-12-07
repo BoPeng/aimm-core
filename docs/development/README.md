@@ -38,8 +38,8 @@ it (`market_type = "example"`), or the section's own name (`[marketplace.example
 | `aimm_core.commands` | `aimm <command>` | a function, see [Command plugins](#command-plugins) | |
 
 One package may register several entry points. aimm-openai registers `openai` and `deepseek`
-(two `AIBackend` classes); aimm-email registers `smtp` and `gmail` (a preset subclass)
-for `[email.*]`; aimm-unitysvc registers an AI service, a channel and an email provider under
+(two `AIBackend` classes); aimm-email registers `gmail`, a subclass of aimm's own `smtp`
+email provider; aimm-unitysvc registers an AI service, a channel and an email provider under
 the same name, `unitysvc`.
 
 ### How aimm loads plugins

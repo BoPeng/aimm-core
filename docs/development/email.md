@@ -1,7 +1,9 @@
 # Writing an email channel
 
-Email has sections of its own, `[email.<name>]`. aimm recognizes them and provides none: a
-plugin registers a class under the `aimm_core.email` entry point group, and sets
+Email has sections of its own, `[email.<name>]`. aimm's `smtp` provider
+(`aimm_core.mail.EmailNotificationConfig`) serves any SMTP server. A provider with a known
+server subclasses it (aimm-email's `gmail`, aimm-unitysvc's `unitysvc`); one that sends another
+way, such as an HTTP API, is written as below. A plugin registers its class under the `aimm_core.email` entry point group, and sets
 `section_kind = "email"`. The class is a channel (read [notification.md](notification.md)
 first) that
 differs from a push channel in four ways:
@@ -235,7 +237,7 @@ window) when aimm restarts or reloads its configuration.
 Who receives is a `RECIPIENT` field in `[user]`, like a push channel's, but a list:
 
 ```python
-# from aimm-email
+# from aimm_core/mail/channel.py
 email: List[str] | None = notification_field(RECIPIENT)
 
 def handle_email(self: "EmailNotificationConfig") -> None:
@@ -251,7 +253,7 @@ def handle_email(self: "EmailNotificationConfig") -> None:
 email = ["me@example.com", "partner@example.com"]
 ```
 
-Accept a string for one address. aimm-email names its field `email`; any other channel that
+Accept a string for one address. aimm's `smtp` names its field `email`; any other channel that
 also has a recipient field `email` receives the same addresses, which is what a user expects of
 an address. Use your own prefix (`mymail_to`) for anything else.
 
@@ -262,23 +264,23 @@ an address. Use your own prefix (`mymail_to`) for anything else.
 - A preset for a provider (aimm-email's `gmail`) is a subclass that fills defaults in its
   `handle_<field>` methods (Gmail's server and port; the password from `GMAIL_SMTP_PASSWORD`).
   It declares the inherited fields again without a role, so that a section with `smtp_*`
-  options is detected as the base channel, not as both; the preset is chosen by name
+  options is detected as aimm's `smtp`, not as both; the preset is chosen by name
   (`[email.gmail]`) or `type = "gmail"`. Register both under their own entry points. The base
   channel sets `is_default = True`, so that a section of any other name is its; the preset sets
   it back to `False`.
-- SMTP errors have no HTTP status, so decide what is worth retrying: aimm-email's
+- SMTP errors have no HTTP status, so decide what is worth retrying: aimm's
   `send_message` returns `False` (no retry) when the server refuses the login, and raises its
   own `EmailError` (retried) for anything else, with the password taken out of the message.
 
 ## The configure chat: check_login
 
 Email is easy to get wrong (the server, the port, an app password instead of the account's), so
-give the chat a tool that checks the login without sending anything. aimm-email's
-`email.check_login` (and `gmail.check_login`) connects, secures the connection, logs in and
+give the chat a tool that checks the login without sending anything. aimm's
+`smtp.check_login` (and aimm-email's `gmail.check_login`) connects, secures the connection, logs in and
 quits, and on failure says what to do:
 
 ```python
-# from aimm-email (configure.py)
+# from aimm_core/mail/configure.py
 def check_login(
     cls: Type["EmailNotificationConfig"], section: Mapping[str, Any]
 ) -> Dict[str, Any]:

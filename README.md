@@ -24,6 +24,25 @@ git+https://github.com/...`).
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
 removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
+## Email
+
+aimm sends email through any SMTP server, with an `[email.<name>]` section:
+
+```toml
+[email.mail]
+smtp_server = "smtp.example.com"
+smtp_port = 587                       # the default; 465 for TLS from the start
+smtp_username = "me@example.com"
+smtp_password = "${SMTP_PASSWORD}"    # read from the environment
+# digest_at = "08:00"                 # the daily digest by email
+
+[user]
+email = "me@example.com"              # or a list
+```
+
+Each alert is an HTML email with the listings and their photos, and a plain-text part. Plugins
+add providers whose server and sign-in are known (below).
+
 ## Packages
 
 | Package | What it adds |
@@ -42,7 +61,7 @@ removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 | [aimm-ai-subscription](https://github.com/BoPeng/aimm-ai-subscription) | an AI command-line tool signed in with your subscription (e.g. Claude Code), instead of paying per token |
 | [aimm-unitysvc](https://github.com/unitysvc-labs/aimm-unitysvc) | UnitySVC: AI (`balanced` and other tiers), notifications to many services, and email |
 | **Email** (`[email.*]` sections) | |
-| [aimm-email](https://github.com/BoPeng/aimm-email) | email over SMTP, and Gmail |
+| [aimm-email](https://github.com/BoPeng/aimm-email) | `[email.gmail]`: Gmail's settings (any other SMTP server needs no plugin) |
 | **Notification channels** (`[notification.*]` sections) | |
 | [aimm-ntfy](https://github.com/BoPeng/aimm-ntfy) | ntfy push notifications, one per listing with its photo and buttons if you like |
 | [aimm-pushover](https://github.com/BoPeng/aimm-pushover) | Pushover |

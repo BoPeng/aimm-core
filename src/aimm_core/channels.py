@@ -9,7 +9,7 @@ channel type. Alerts and the digest (from the sections with a ``digest_at``) go 
 channels.
 
 A section is a channel of the type a plugin provides (``supported_channels``, and
-``supported_emails`` for email: aimm has none of its own),
+``supported_emails`` for email, with aimm's own ``smtp`` for any server),
 found as every section's provider is (``plugins.Registry.resolve``): its ``type``, else its
 name, else the channel its options belong to, else the only (or default) installed channel.
 """
@@ -17,6 +17,7 @@ name, else the channel its options belong to, else the only (or default) install
 from dataclasses import dataclass, fields, replace
 from typing import Any, Dict, List, Mapping, Tuple, Type
 
+from .mail.channel import EmailNotificationConfig
 from .notification import CHANNEL, RECIPIENT, NotificationConfig, fields_with_role
 from .plugins import Registry
 
@@ -69,7 +70,7 @@ supported_channels: Registry[NotificationConfig] = Registry(
 )
 
 
-# the email providers plugins provide, for [email.*] sections
+# the email providers of [email.*] sections: aimm's smtp, and what plugins provide
 supported_emails: Registry[NotificationConfig] = Registry(
     EMAIL_ENTRY_POINT_GROUP,
     NotificationConfig,
@@ -79,7 +80,8 @@ supported_emails: Registry[NotificationConfig] = Registry(
     noun="email provider",
     nouns="email providers",
     detect=detect_channel,
-    package="aimm-email",
+    builtins={"smtp": EmailNotificationConfig},
+    packages={"gmail": "aimm-email", "unitysvc": "aimm-unitysvc"},
 )
 
 
@@ -94,6 +96,16 @@ def email_section(name: str, values: Mapping[str, Any]) -> NotificationConfig:
     Raises ValueError for a section whose provider is not installed or cannot be told, or
     with an option its provider does not have.
     """
+    # [email.gmail] without its plugin would be taken for a server of its own, and with no
+    # password would silently send nothing
+    known = name.lower()
+    if (
+        known in supported_emails.packages
+        and known not in supported_emails
+        and not values.get("type")
+        and not values.get("smtp_server")
+    ):
+        raise ValueError(supported_emails.unknown_message(name, known))
     provider = supported_emails.resolve(name, values)
     assert provider is not None  # email sections always have a type
     return supported_emails[provider].from_section(name, values)

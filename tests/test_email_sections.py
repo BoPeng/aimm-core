@@ -13,6 +13,7 @@ from aimm_core.channels import supported_emails
 from aimm_core.cli import PLUGIN_GROUPS
 from aimm_core.config import CORE_SECTIONS, Config
 from aimm_core.digest import digest_channels
+from aimm_core.mail import EmailNotificationConfig
 from aimm_core.notification import (
     CHANNEL,
     RECIPIENT,
@@ -74,15 +75,40 @@ mail_to = "me@example.com"
 """
 
 
-def test_email_is_a_kind_of_section_with_no_provider_of_its_own() -> None:
+def test_email_is_a_kind_of_section_with_smtp_built_in() -> None:
     assert "email" in CORE_SECTIONS
     assert "aimm_core.email" in PLUGIN_GROUPS
-    assert dict(registry("email")) == {}
+    assert registry("email")["smtp"] is EmailNotificationConfig
 
 
-def test_without_a_plugin_the_section_says_what_is_missing(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="No email provider is installed"):
-        _load(tmp_path, "[email.home]\n[user]\n")
+def test_any_server_needs_no_plugin(tmp_path: Path) -> None:
+    config = _load(
+        tmp_path,
+        """
+        [email.home]
+        smtp_server = "smtp.example.com"
+        smtp_password = "secret"
+
+        [user]
+        email = "me@example.com"
+        """,
+    )
+    assert type(config.email["home"]) is EmailNotificationConfig
+    assert [c.name for c in config.user.channels()] == ["email.home"]
+
+
+@pytest.mark.parametrize(
+    ("name", "package"), [("gmail", "aimm-email"), ("unitysvc", "aimm-unitysvc")]
+)
+def test_a_known_provider_that_is_missing_is_not_taken_for_a_server(
+    tmp_path: Path, name: str, package: str
+) -> None:
+    if name in registry("email"):
+        pytest.skip(f"{name} is installed")
+    with pytest.raises(ValueError, match=f"pip install {package}"):
+        _load(tmp_path, f"[email.{name}]\n[user]\n")
+    # with a server of its own, the name is just a name
+    _load(tmp_path, f'[email.{name}]\nsmtp_server = "smtp.example.com"\n[user]\n')
 
 
 @pytest.mark.usefixtures("mail")

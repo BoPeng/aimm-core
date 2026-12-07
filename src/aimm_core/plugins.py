@@ -258,7 +258,7 @@ class Registry(Dict[str, Type[T]]):
         nouns: str,
         builtins: Mapping[str, type] | None = None,
         detect: Callable[["Registry", Mapping[str, Any]], List[str]] | None = None,
-        package: str | None = None,
+        packages: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__()
         # the entry point group, and the class every provider must be a subclass of
@@ -274,8 +274,8 @@ class Registry(Dict[str, Type[T]]):
         self.nouns = nouns
         # the providers a section's options belong to, for a section that names none
         self.detect = detect
-        # the package to install for any provider, if it is not aimm-<provider>
-        self.package = package
+        # the packages of providers that are not in aimm-<provider>
+        self.packages = dict(packages or {})
         # plugins that could not be loaded: name -> the error
         self.errors: Dict[str, str] = {}
         self._loaded = False
@@ -362,10 +362,9 @@ class Registry(Dict[str, Type[T]]):
         broken = "".join(
             f" The {name} plugin failed to load: {e}." for name, e in self.errors.items()
         )
-        package = self.package or f"aimm-<{self.noun.lower().replace(' ', '-')}>"
         return (
             f"No {self.noun} is installed. {self.nouns.capitalize()} are plugins: install one "
-            f"(pip install {package})." + broken
+            f"(pip install aimm-<{self.noun.lower().replace(' ', '-')}>)." + broken
         )
 
     def unknown_message(self: "Registry", name: str, provider: str) -> str:
@@ -375,7 +374,9 @@ class Registry(Dict[str, Type[T]]):
             return f"{what} could not be loaded: {self.errors[provider]}."
         if not len(self):
             return f"{what} is not installed. {self.missing_message()}"
-        install = f"Install its plugin (pip install {self.package or f'aimm-{provider}'})."
+        install = (
+            f"Install its plugin (pip install {self.packages.get(provider, f'aimm-{provider}')})."
+        )
         return (
             f"{what} is not installed; the installed {self.nouns} are {', '.join(self)}. {install}"
         )
