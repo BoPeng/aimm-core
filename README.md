@@ -39,7 +39,7 @@ removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 | [aimm-openai](https://github.com/BoPeng/aimm-openai) | OpenAI, DeepSeek, Gemini, and other OpenAI-compatible services |
 | [aimm-anthropic](https://github.com/BoPeng/aimm-anthropic) | Anthropic's Claude |
 | [aimm-ollama](https://github.com/BoPeng/aimm-ollama) | models you host yourself with Ollama: no account or key |
-| [aimm-subscription](https://github.com/BoPeng/aimm-subscription) | an AI command-line tool signed in with your subscription (e.g. Claude Code), instead of paying per token |
+| [aimm-ai-subscription](https://github.com/BoPeng/aimm-ai-subscription) | an AI command-line tool signed in with your subscription (e.g. Claude Code), instead of paying per token |
 | [aimm-unitysvc](https://github.com/unitysvc-labs/aimm-unitysvc) | UnitySVC: AI (`balanced` and other tiers), notifications to many services, and email |
 | **Notification channels** | |
 | [aimm-email](https://github.com/BoPeng/aimm-email) | email over SMTP, and Gmail |
