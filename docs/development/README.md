@@ -34,11 +34,13 @@ it (`market_type = "example"`), or the section's own name (`[marketplace.example
 | `aimm_core.marketplaces` | `[marketplace.<name>]` | `aimm_core.marketplaces.base.Marketplace` | `market_type` |
 | `aimm_core.ai` | `[ai.<name>]` | `aimm_core.ai.AIBackend` | `provider` |
 | `aimm_core.notification` | `[notification.<name>]` | `aimm_core.notification.NotificationConfig` | `type` |
+| `aimm_core.email` | `[email.<name>]` | `aimm_core.notification.NotificationConfig`, with `section_kind = "email"` | `type` |
 | `aimm_core.commands` | `aimm <command>` | a function, see [Command plugins](#command-plugins) | |
 
 One package may register several entry points. aimm-openai registers `openai` and `deepseek`
-(two `AIBackend` classes); aimm-email registers `email` and `gmail` (a preset subclass);
-aimm-unitysvc registers an AI service and a channel under the same name, `unitysvc`.
+(two `AIBackend` classes); aimm-email registers `smtp` and `gmail` (a preset subclass)
+for `[email.*]`; aimm-unitysvc registers an AI service, a channel and an email provider under
+the same name, `unitysvc`.
 
 ### How aimm loads plugins
 
@@ -61,7 +63,7 @@ Every kind of section resolves its provider by the same rule (`plugins.Registry.
 1. its **type key**, if it sets one (`market_type`, `provider` or `type`). An unknown value is
    an error that names the installed providers;
 2. otherwise its **name**, if a provider has that name (also tried in lower case);
-3. otherwise, for `[notification.*]` only, the channel whose own options the section sets
+3. otherwise, for `[email.*]` and `[notification.*]` only, the channel whose own options the section sets
    (see [notification.md](notification.md#how-a-section-finds-its-channel));
 4. otherwise the **only** installed provider of the kind, or the one whose class sets
    `is_default = True` (if exactly one does).
@@ -104,7 +106,7 @@ secret, and has no `"${NAME}"` values (below): only the base config reads the en
 | `[marketplace.<name>]` | the marketplace's `config_class` |
 | `[item.<name>]` | the item config class of each marketplace it is searched in |
 | `[ai.<name>]` | the AI service's `config_class` |
-| `[notification.<name>]` | the channel class itself (a dataclass) |
+| `[email.<name>]`, `[notification.<name>]` | the channel class itself (a dataclass) |
 | `[user]` | aimm, plus the recipient fields of every installed channel |
 | `[region.<name>]`, `[monitor]` | aimm |
 | a table a plugin owns | the plugin (`owned_sections`, below) |

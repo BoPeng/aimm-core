@@ -1,12 +1,15 @@
 """The channels the user is notified through: one for each section the user receives.
 
-The user receives the [notification.*] sections named in ``notify_with`` (every enabled one
-when it is unset). Each section sends on its own, with the user's values (who receives: an
+There are two kinds of sections: [email.*] for email and [notification.*] for the rest. The
+user receives the sections named in ``notify_with`` (every enabled one when it is unset), as
+``email.<name>`` or ``notification.<name>``; a bare name is a notification section's, else an
+email section's. Each section sends on its own, with the user's values (who receives: an
 address, a chat id, ...) under the section's: the user can receive two sections of the same
 channel type. Alerts and the digest (from the sections with a ``digest_at``) go through these
 channels.
 
-A [notification.*] section is a channel of the type a plugin provides (``supported_channels``),
+A section is a channel of the type a plugin provides (``supported_channels``, and
+``supported_emails`` for email: aimm has none of its own),
 found as every section's provider is (``plugins.Registry.resolve``): its ``type``, else its
 name, else the channel its options belong to, else the only (or default) installed channel.
 """
@@ -18,13 +21,14 @@ from .notification import CHANNEL, RECIPIENT, NotificationConfig, fields_with_ro
 from .plugins import Registry
 
 ENTRY_POINT_GROUP = "aimm_core.notification"
+EMAIL_ENTRY_POINT_GROUP = "aimm_core.email"
 
 
 @dataclass(frozen=True)
 class Channel:
-    """One way the user is notified: a [notification.*] section, with the user's values."""
+    """One way the user is notified: a section, with the user's values."""
 
-    # the section's name
+    # a notification section's name, or "email.<name>" for an email section
     name: str
     config: "NotificationConfig"
 
@@ -63,6 +67,41 @@ supported_channels: Registry[NotificationConfig] = Registry(
     nouns="notification channels",
     detect=detect_channel,
 )
+
+
+# the email providers plugins provide, for [email.*] sections
+supported_emails: Registry[NotificationConfig] = Registry(
+    EMAIL_ENTRY_POINT_GROUP,
+    NotificationConfig,
+    section="email",
+    type_key="type",
+    label="Email",
+    noun="email provider",
+    nouns="email providers",
+    detect=detect_channel,
+    package="aimm-email",
+)
+
+
+def channel_classes() -> List[Type[NotificationConfig]]:
+    """The classes of every installed channel, of notification and of email sections."""
+    return [*supported_channels.values(), *supported_emails.values()]
+
+
+def email_section(name: str, values: Mapping[str, Any]) -> NotificationConfig:
+    """An ``[email.<name>]`` section: a section of the email provider it resolves to.
+
+    Raises ValueError for a section whose provider is not installed or cannot be told, or
+    with an option its provider does not have.
+    """
+    provider = supported_emails.resolve(name, values)
+    assert provider is not None  # email sections always have a type
+    return supported_emails[provider].from_section(name, values)
+
+
+def channel_sections(notification: Mapping[str, Any], email: Mapping[str, Any]) -> Dict[str, Any]:
+    """The sections of both kinds, by the names their channels have."""
+    return {**notification, **{f"email.{name}": section for name, section in email.items()}}
 
 
 def notification_section(name: str, values: Mapping[str, Any]) -> NotificationConfig:
@@ -115,10 +154,17 @@ def received_sections(user_config: Any, sections: Mapping[str, Any]) -> List[str
 
     Raises ValueError for a ``notify_with`` entry that names no section.
     """
-    names = list(sections) if user_config.notify_with is None else user_config.notify_with
-    for name in names:
+    named = list(sections) if user_config.notify_with is None else user_config.notify_with
+    names = []
+    for entry in named:
+        # "notification.<name>" is the section <name>; a bare name may be an email section's
+        name = entry.removeprefix("notification.")
+        if name not in sections and name == entry:
+            name = f"email.{entry}"
         if name not in sections:
-            raise ValueError(f"There is no notification.{name} section.")
+            missing = entry if "." in entry else f"notification.{entry}"
+            raise ValueError(f"There is no {missing} section.")
+        names.append(name)
     return list(dict.fromkeys(n for n in names if sections[n].enabled is not False))
 
 

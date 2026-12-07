@@ -94,6 +94,8 @@ class NotificationConfig(BaseConfig, Provider):
     # where a channel that sends the full digest (not the short one) has it, for the short
     # digests of other channels to point to, e.g. " in the email digest"; "" for a short one
     full_digest_where: ClassVar[str] = ""
+    # the kind of its sections: "notification", or "email" for an email provider
+    section_kind: ClassVar[str] = "notification"
     # how aimm names the channel to users ("My Channel")
     display_name: ClassVar[str] = ""
     # how the channel is offered for a new section
@@ -153,7 +155,7 @@ class NotificationConfig(BaseConfig, Provider):
     @classmethod
     def starter_config(cls: Type["NotificationConfig"], name: str = "") -> str:
         """The channel's part of the config aimm writes for a new user (TOML)."""
-        return f"[notification.{name or cls.notify_method}]\n"
+        return f"[{cls.section_kind}.{name or cls.notify_method}]\n"
 
     @classmethod
     def form_schema(cls: Type["NotificationConfig"]) -> "List[Dict[str, Any]] | None":
@@ -182,7 +184,8 @@ class NotificationConfig(BaseConfig, Provider):
         unknown = sorted(k for k in given if k not in allowed or k.startswith("_"))
         if unknown:
             raise ValueError(
-                f"Notification section {hilight(name)} has no option {', '.join(unknown)}."
+                f"{cls.section_kind.capitalize()} section {hilight(name)} has no option "
+                f"{', '.join(unknown)}."
             )
         section = cls(name=name, **given)
         # not a field: it is not a config value, and fields are compared and copied

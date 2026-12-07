@@ -26,7 +26,7 @@ else:
     import tomli as tomllib
 
 from .ai import AIConfig, ai_section
-from .channels import notification_section, user_channels
+from .channels import channel_sections, email_section, notification_section, user_channels
 from .marketplaces import (
     item_marketplaces,
     marketplace_class,
@@ -57,6 +57,7 @@ CORE_SECTIONS: Tuple[str, ...] = (
     "user",
     "ai",
     "notification",
+    "email",
     "region",
     "storage",
 )
@@ -218,6 +219,7 @@ class Config:
         self.get_monitor_config(config)
         self.get_ai_config(config)
         self.get_notification_config(config)
+        self.get_email_config(config)
         self.get_marketplace_config(config)
         self.get_user_config(config)
         self.get_region_config(config)
@@ -316,6 +318,12 @@ class Config:
         self.notification = {
             key: notification_section(key, self.with_defaults("notification", key, value))
             for key, value in config.get("notification", {}).items()
+        }
+
+    def get_email_config(self: "Config", config: Dict[str, Any]) -> None:
+        self.email = {
+            key: email_section(key, self.with_defaults("email", key, value))
+            for key, value in config.get("email", {}).items()
         }
 
     def get_marketplace_config(self: "Config", config: Dict[str, Any]) -> None:
@@ -478,7 +486,8 @@ class Config:
     def expand_notifications(self: "Config") -> None:
         """Set up the user's channels: one for each section the user receives."""
         try:
-            self.user._channels = user_channels(self.user, self.notification)
+            sections = channel_sections(self.notification, self.email)
+            self.user._channels = user_channels(self.user, sections)
         except ValueError as e:
             raise ValueError(f"[user]: {e}") from e
 

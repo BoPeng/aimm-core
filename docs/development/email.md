@@ -1,6 +1,9 @@
 # Writing an email channel
 
-An email channel is a notification channel (read [notification.md](notification.md) first) that
+Email has sections of its own, `[email.<name>]`. aimm recognizes them and provides none: a
+plugin registers a class under the `aimm_core.email` entry point group, and sets
+`section_kind = "email"`. The class is a channel (read [notification.md](notification.md)
+first) that
 differs from a push channel in four ways:
 
 | | Push channel | Email channel |
@@ -71,6 +74,7 @@ class MyMailError(RuntimeError):
 @dataclass
 class MyMailNotificationConfig(NotificationConfig):
     notify_method = "mymail"
+    section_kind: ClassVar[str] = "email"
     display_name = "MyMail"
     type_description = "email through MyMail"
     # this channel sends the full digest: the short digests of other channels say where it is
@@ -259,7 +263,9 @@ an address. Use your own prefix (`mymail_to`) for anything else.
   `handle_<field>` methods (Gmail's server and port; the password from `GMAIL_SMTP_PASSWORD`).
   It declares the inherited fields again without a role, so that a section with `smtp_*`
   options is detected as the base channel, not as both; the preset is chosen by name
-  (`[notification.gmail]`) or `type = "gmail"`. Register both under their own entry points.
+  (`[email.gmail]`) or `type = "gmail"`. Register both under their own entry points. The base
+  channel sets `is_default = True`, so that a section of any other name is its; the preset sets
+  it back to `False`.
 - SMTP errors have no HTTP status, so decide what is worth retrying: aimm-email's
   `send_message` returns `False` (no retry) when the server refuses the login, and raises its
   own `EmailError` (retried) for anything else, with the password taken out of the message.
@@ -305,8 +311,8 @@ def check_login(
 
 ## Checklist
 
-- [ ] A `NotificationConfig` dataclass (not `PushNotificationConfig`) under
-      `aimm_core.notification`.
+- [ ] A `NotificationConfig` dataclass (not `PushNotificationConfig`) with
+      `section_kind = "email"`, under `aimm_core.email`.
 - [ ] `notify` renders HTML and text, with `seller_status` for every listing, leaves out
       `NOTIFIED` listings unless `force`, and sends through `send_message_with_retry`.
 - [ ] `send_digest` sends the full digest, with `render_full_digest` for the text part;

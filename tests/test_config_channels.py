@@ -135,7 +135,7 @@ def test_a_user_names_who_receives_not_how(misplaced: Dict[str, Any]) -> None:
         "item": {"bike": {"search_phrases": "bike"}},
         "user": misplaced,
     }
-    with pytest.raises(ValueError, match=r"belong in notification\.\* sections"):
+    with pytest.raises(ValueError, match=r"belong in email\.\* and notification\.\* sections"):
         Config.from_dicts(system, user)
 
 

@@ -76,9 +76,12 @@ def test_the_options_of_the_installed_channels(pager: None) -> None:
     ("values", "error"),
     [
         ({"demo_token": "t"}, "sets demo_token: a user names who receives"),
-        ({"digest_at": "08:00"}, "the digest .digest_at., belong in notification"),
+        ({"digest_at": "08:00"}, "the digest .digest_at., belong in email"),
         ({"color": "red"}, "has no option color: no installed notification channel has it"),
-        ({"notify_with": [1]}, "notify_with must be a list of notification section names"),
+        (
+            {"notify_with": [1]},
+            "notify_with must be a list of email or notification section names",
+        ),
         ({"remind": [1]}, "remind must be a time"),
         ({"remind": "10 minutes"}, "remind must be at least 1 hour"),
         ({"max_retries": "many"}, "max_retries must be an integer"),

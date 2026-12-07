@@ -4,7 +4,7 @@ A configuration is one user's (a tenant of the engine). The section names who re
 RECIPIENT fields of the installed channels, such as an address or a chat id), the sections the
 user receives (``notify_with``, every enabled one when unset), and the delivery settings every
 channel shares (``max_retries``, ``message_format``, ...). How messages are sent belongs in the
-[notification.*] sections; ``channels.user_channels`` combines the two.
+[email.*] and [notification.*] sections; ``channels.user_channels`` combines the two.
 """
 
 import re
@@ -14,7 +14,7 @@ from logging import Logger
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Set, Tuple
 
 from .ai import AIResponse
-from .channels import Channel, channel_options, supported_channels
+from .channels import Channel, channel_classes, channel_options
 from .evaluations import NOTIFIED, EvaluationRecord, record_evaluation
 from .listing import Listing
 from .marketplaces.base import TItemConfig, option_names
@@ -110,12 +110,14 @@ class UserConfig(PushNotificationConfig):
         if not isinstance(self.notify_with, list) or not all(
             isinstance(x, str) for x in self.notify_with
         ):
-            raise ValueError("[user] notify_with must be a list of notification section names.")
+            raise ValueError(
+                "[user] notify_with must be a list of email or notification section names."
+            )
 
 
 def recipient_options() -> Set[str]:
     """The recipient options of the installed channels."""
-    return {f for cls in supported_channels.values() for f in fields_with_role(cls, RECIPIENT)}
+    return {f for cls in channel_classes() for f in fields_with_role(cls, RECIPIENT)}
 
 
 def sending_options() -> Tuple[str, ...]:
@@ -123,10 +125,7 @@ def sending_options() -> Tuple[str, ...]:
     recipients = recipient_options()
     return tuple(
         dict.fromkeys(
-            f
-            for cls in supported_channels.values()
-            for f in channel_options(cls)
-            if f not in recipients
+            f for cls in channel_classes() for f in channel_options(cls) if f not in recipients
         )
     )
 
@@ -142,7 +141,8 @@ def user_section(name: str, values: Mapping[str, Any]) -> UserConfig:
         raise ValueError(
             f"[user] sets {', '.join(misplaced)}: a user names who receives "
             "(an address, a chat id, ...) and the sections it receives (notify_with); how "
-            "messages are sent, and the digest (digest_at), belong in notification.* sections."
+            "messages are sent, and the digest (digest_at), belong in email.* and "
+            "notification.* sections."
         )
     own = option_names(UserConfig) - {"recipients", "digest_at"}
     recipients = recipient_options()
