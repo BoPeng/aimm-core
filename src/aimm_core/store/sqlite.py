@@ -83,7 +83,9 @@ CREATE TABLE IF NOT EXISTS state (
 """
 
 # the columns of a queue entry, in QueueEntry's terms
-_QUEUE_COLUMNS = "id, queue, tenant, payload, attempts, run, key, state, available_at, error"
+_QUEUE_COLUMNS = (
+    "id, queue, tenant, payload, attempts, run, key, state, available_at, error"
+)
 # the order in which jobs are claimed
 _QUEUE_ORDER = "ORDER BY available_at, id"
 
@@ -93,7 +95,9 @@ def _where(conditions: Sequence[Tuple[str, Any]]) -> Tuple[str, List[Any]]:
     used = [(sql, value) for sql, value in conditions if value is not None]
     if not used:
         return "", []
-    return " WHERE " + " AND ".join(sql for sql, _ in used), [value for _, value in used]
+    return " WHERE " + " AND ".join(sql for sql, _ in used), [
+        value for _, value in used
+    ]
 
 
 def _entry(row: Sequence[Any]) -> QueueEntry:
@@ -127,14 +131,18 @@ class SqliteStore(Store):
     # the store of a [storage.*] section that names none
     is_default: ClassVar[bool] = True
 
-    def __init__(self: "SqliteStore", path: str | Path | None = None, **options: Any) -> None:
+    def __init__(
+        self: "SqliteStore", path: str | Path | None = None, **options: Any
+    ) -> None:
         super().__init__(**options)
         self.path = str(Path(path).expanduser()) if path else ":memory:"
         self._lock = threading.RLock()
         try:
             if self.path != ":memory:":
                 Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-            self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+            self._db = sqlite3.connect(
+                self.path, check_same_thread=False, isolation_level=None
+            )
             if self.path != ":memory:":
                 self._db.execute("PRAGMA journal_mode=WAL")
             self._db.executescript(SCHEMA)
@@ -152,7 +160,9 @@ class SqliteStore(Store):
         # one engine uses the database at a time: the jobs it claimed were left unfinished
         self._execute(f"UPDATE queue SET state = '{READY}' WHERE state = '{CLAIMED}'")
 
-    def _execute(self: "SqliteStore", sql: str, params: Sequence[Any] = ()) -> sqlite3.Cursor:
+    def _execute(
+        self: "SqliteStore", sql: str, params: Sequence[Any] = ()
+    ) -> sqlite3.Cursor:
         with self._lock:
             return self._db.execute(sql, params)
 
@@ -168,7 +178,8 @@ class SqliteStore(Store):
     def cache_get(self: "SqliteStore", tenant: str, key: str) -> Any:
         live, now = self._live()
         rows = self._all(
-            f"SELECT value FROM cache WHERE tenant = ? AND key = ? AND {live}", (tenant, key, now)
+            f"SELECT value FROM cache WHERE tenant = ? AND key = ? AND {live}",
+            (tenant, key, now),
         )
         return loads(rows[0][0]) if rows else None
 
@@ -186,7 +197,15 @@ class SqliteStore(Store):
         self._execute(
             "INSERT OR REPLACE INTO cache (tenant, key, value, expire_at, tag, owner, created) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (tenant, key, dumps(value), None if expire is None else now + expire, tag, owner, now),
+            (
+                tenant,
+                key,
+                dumps(value),
+                None if expire is None else now + expire,
+                tag,
+                owner,
+                now,
+            ),
         )
 
     def cache_delete(self: "SqliteStore", tenant: str, key: str) -> bool:
@@ -198,7 +217,9 @@ class SqliteStore(Store):
                     (tenant, key, now),
                 )
             )
-            self._execute("DELETE FROM cache WHERE tenant = ? AND key = ?", (tenant, key))
+            self._execute(
+                "DELETE FROM cache WHERE tenant = ? AND key = ?", (tenant, key)
+            )
             return existed
 
     def cache_incr(
@@ -241,14 +262,19 @@ class SqliteStore(Store):
         )
 
     def cache_items(
-        self: "SqliteStore", tenant: str, *, prefix: str | None = None, tag: str | None = None
+        self: "SqliteStore",
+        tenant: str,
+        *,
+        prefix: str | None = None,
+        tag: str | None = None,
     ) -> List[Tuple[str, Any]]:
         where, params = self._cache_where(tenant, prefix, tag)
         if prefix is not None:
             params.append(prefix)
         live, now = self._live()
         rows = self._all(
-            f"SELECT key, value FROM cache{where} AND {live} ORDER BY key", [*params, now]
+            f"SELECT key, value FROM cache{where} AND {live} ORDER BY key",
+            [*params, now],
         )
         return [(key, loads(value)) for key, value in rows]
 
@@ -270,7 +296,9 @@ class SqliteStore(Store):
         now = self.clock()
         with self._lock:
             n = self._execute("DELETE FROM cache WHERE expire_at <= ?", (now,)).rowcount
-            n += self._execute("DELETE FROM evaluations WHERE expire_at <= ?", (now,)).rowcount
+            n += self._execute(
+                "DELETE FROM evaluations WHERE expire_at <= ?", (now,)
+            ).rowcount
             return n
 
     # --- evaluations --------------------------------------------------------------------------
@@ -329,7 +357,8 @@ class SqliteStore(Store):
         )
         clause = f"{where} AND {live}" if where else f" WHERE {live}"
         rows = self._all(
-            f"SELECT tenant, record FROM evaluations{clause} ORDER BY time", [*params, now]
+            f"SELECT tenant, record FROM evaluations{clause} ORDER BY time",
+            [*params, now],
         )
         records = []
         for owner, text in rows:
@@ -485,7 +514,9 @@ class SqliteStore(Store):
         where, params = _where(
             [("queue = ?", queue), ("tenant = ?", tenant), ("state = ?", state)]
         )
-        rows = self._all(f"SELECT {_QUEUE_COLUMNS} FROM queue{where} {_QUEUE_ORDER}", params)
+        rows = self._all(
+            f"SELECT {_QUEUE_COLUMNS} FROM queue{where} {_QUEUE_ORDER}", params
+        )
         return [_entry(row) for row in rows]
 
     def queue_purge(
@@ -504,24 +535,31 @@ class SqliteStore(Store):
 
     def schedule_get(self: "SqliteStore", tenant: str, timer: str) -> float | None:
         rows = self._all(
-            "SELECT next_run FROM schedule WHERE tenant = ? AND timer = ?", (tenant, timer)
+            "SELECT next_run FROM schedule WHERE tenant = ? AND timer = ?",
+            (tenant, timer),
         )
         return rows[0][0] if rows else None
 
-    def schedule_set(self: "SqliteStore", tenant: str, timer: str, next_run: float) -> None:
+    def schedule_set(
+        self: "SqliteStore", tenant: str, timer: str, next_run: float
+    ) -> None:
         self._execute(
             "INSERT OR REPLACE INTO schedule (tenant, timer, next_run) VALUES (?, ?, ?)",
             (tenant, timer, float(next_run)),
         )
 
-    def schedule_delete(self: "SqliteStore", tenant: str, timer: str | None = None) -> None:
+    def schedule_delete(
+        self: "SqliteStore", tenant: str, timer: str | None = None
+    ) -> None:
         where, params = _where([("tenant = ?", tenant), ("timer = ?", timer)])
         self._execute(f"DELETE FROM schedule{where}", params)
 
     # --- state --------------------------------------------------------------------------------
 
     def state_get(self: "SqliteStore", tenant: str, key: str) -> Any:
-        rows = self._all("SELECT value FROM state WHERE tenant = ? AND key = ?", (tenant, key))
+        rows = self._all(
+            "SELECT value FROM state WHERE tenant = ? AND key = ?", (tenant, key)
+        )
         return loads(rows[0][0]) if rows else None
 
     def state_set(self: "SqliteStore", tenant: str, key: str, value: Any) -> None:

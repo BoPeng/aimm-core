@@ -34,7 +34,10 @@ def marketplace(engine: Any) -> DemoMarketplace:
 
 async def test_a_search_goes_through_every_stage() -> None:
     engine = single(
-        {**base_config(), **tenant_config(search_phrases=["bike", "trek"], antikeywords="broken")}
+        {
+            **base_config(),
+            **tenant_config(search_phrases=["bike", "trek"], antikeywords="broken"),
+        }
     )
     engine.open()
     stock(
@@ -44,7 +47,10 @@ async def test_a_search_goes_through_every_stage() -> None:
                 demo_listing("1", "Trek road bike"),
                 demo_listing("2", "Road bike, broken frame"),
             ],
-            "trek": [demo_listing("1", "Trek road bike"), demo_listing("3", "Trek hybrid")],
+            "trek": [
+                demo_listing("1", "Trek road bike"),
+                demo_listing("3", "Trek hybrid"),
+            ],
         },
     )
     await run(engine)
@@ -207,7 +213,10 @@ async def test_ai_services_are_tried_in_order(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(ai.time, "sleep", lambda seconds: None)
     config = {
         **base_config(
-            ai={"first": {"provider": "demo"}, "second": {"provider": "demo", "model": "x"}}
+            ai={
+                "first": {"provider": "demo"},
+                "second": {"provider": "demo", "model": "x"},
+            }
         ),
         **tenant_config(),
     }
@@ -242,18 +251,26 @@ async def test_check_runs_the_pipeline_on_one_listing_without_recording() -> Non
     engine.open()
     stock(engine, {}, **{"7": detailed("7", "Carbon bike")})
     tenant = engine.tenants["default"]
-    result = await check_listing(engine, tenant, "https://demo.example/item/7", "bike", "demo")
+    result = await check_listing(
+        engine, tenant, "https://demo.example/item/7", "bike", "demo"
+    )
     assert result.listing.title == "Carbon bike" and result.excluded is None
     assert result.rating.score == 4 and result.decision == NOTIFIED
     assert result.listing.seller_info["seller"]["rating"] == 4.9
     assert records(engine) == {} and DemoChannel.sent == []
     # from the caches the second time, unless refreshed
-    again = await check_listing(engine, tenant, "https://demo.example/item/7", "bike", "demo")
+    again = await check_listing(
+        engine, tenant, "https://demo.example/item/7", "bike", "demo"
+    )
     assert again.from_cache and len(engine.instances(DemoAI)[0].requests) == 1
-    await check_listing(engine, tenant, "https://demo.example/item/7", "bike", "demo", True)
+    await check_listing(
+        engine, tenant, "https://demo.example/item/7", "bike", "demo", True
+    )
     assert len(engine.instances(DemoAI)[0].requests) == 2
     with pytest.raises(ValueError, match="not searched in"):
-        await check_listing(engine, tenant, "https://demo.example/item/7", "car", "demo")
+        await check_listing(
+            engine, tenant, "https://demo.example/item/7", "car", "demo"
+        )
     engine.close()
 
 
@@ -265,8 +282,14 @@ def test_listings_of_a_marketplace_displayed_separately_have_their_own_message(
         demo_listing("2", marketplace="other"),
         demo_listing("3"),
     ]
-    ratings: List[AIResponse] = [AIResponse(5, "a"), AIResponse(4, "b"), AIResponse(4, "c")]
-    assert [[x.id for x in g] for g, _ in message_groups(listings, ratings)] == [["1", "2", "3"]]
+    ratings: List[AIResponse] = [
+        AIResponse(5, "a"),
+        AIResponse(4, "b"),
+        AIResponse(4, "c"),
+    ]
+    assert [[x.id for x in g] for g, _ in message_groups(listings, ratings)] == [
+        ["1", "2", "3"]
+    ]
     monkeypatch.setattr(DemoMarketplace, "display_separately", True)
     groups = message_groups(listings, ratings)
     assert [[x.id for x in g] for g, _ in groups] == [["1", "3"], ["2"]]

@@ -61,7 +61,7 @@ add providers whose server and sign-in are known (below).
 | [aimm-ai-subscription](https://github.com/BoPeng/aimm-ai-subscription) | an AI command-line tool signed in with your subscription (e.g. Claude Code), instead of paying per token |
 | [aimm-unitysvc](https://github.com/unitysvc-labs/aimm-unitysvc) | UnitySVC: AI (`balanced` and other tiers), notifications to many services, and email |
 | **Email** (`[email.*]` sections) | |
-| [aimm-email](https://github.com/BoPeng/aimm-email) | `[email.gmail]`: Gmail's settings (any other SMTP server needs no plugin) |
+| [aimm-email](https://github.com/BoPeng/aimm-email) | `[email.gmail]`, `[email.sohu]` and others: known providers' settings (any other SMTP server needs no plugin) |
 | **Notification channels** (`[notification.*]` sections) | |
 | [aimm-ntfy](https://github.com/BoPeng/aimm-ntfy) | ntfy push notifications, one per listing with its photo and buttons if you like |
 | [aimm-pushover](https://github.com/BoPeng/aimm-pushover) | Pushover |

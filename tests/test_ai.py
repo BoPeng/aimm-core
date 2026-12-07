@@ -85,7 +85,9 @@ def demo_ai(**kwargs: Any) -> DemoAI:
 
 
 def test_prompt(
-    listing: Listing, item_config: DemoItemConfig, marketplace_config: DemoMarketplaceConfig
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
 ) -> None:
     prompt = demo_ai().get_prompt(listing, item_config, marketplace_config)
     assert "wants to buy a bike from Demo" in prompt  # the marketplace's ai_context
@@ -97,7 +99,9 @@ def test_prompt(
 
 
 def test_extra_prompt(
-    listing: Listing, item_config: DemoItemConfig, marketplace_config: DemoMarketplaceConfig
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
 ) -> None:
     ai = demo_ai()
     marketplace_config.extra_prompt = "This is an extra prompt"
@@ -116,7 +120,9 @@ def test_extra_prompt(
 
 
 def test_seller_warnings_are_in_the_prompt(
-    listing: Listing, item_config: DemoItemConfig, marketplace_config: DemoMarketplaceConfig
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
 ) -> None:
     listing.seller_info = {"summary": "new account", "warnings": ["no sales"]}
     prompt = demo_ai().get_prompt(listing, item_config, marketplace_config)
@@ -126,8 +132,13 @@ def test_seller_warnings_are_in_the_prompt(
 
 
 def test_marketplace_context_of_a_marketplace_that_is_not_installed() -> None:
-    assert marketplace_context(MarketplaceConfig(name="home", market_type="demo")) == "Demo"
-    assert marketplace_context(MarketplaceConfig(name="x", market_type="nope")) == "nope"
+    assert (
+        marketplace_context(MarketplaceConfig(name="home", market_type="demo"))
+        == "Demo"
+    )
+    assert (
+        marketplace_context(MarketplaceConfig(name="x", market_type="nope")) == "nope"
+    )
 
 
 # -------------------------------------------------------------------------------- photos
@@ -142,7 +153,9 @@ def _photo(size: Tuple[int, int] = (2000, 1000)) -> bytes:
 @pytest.fixture
 def photo_get(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     """Downloads of listing photos return a 2000x1000 PNG."""
-    get = MagicMock(return_value=SimpleNamespace(content=_photo(), raise_for_status=lambda: None))
+    get = MagicMock(
+        return_value=SimpleNamespace(content=_photo(), raise_for_status=lambda: None)
+    )
     monkeypatch.setattr(ai_module.requests, "get", get)
     return get
 
@@ -166,13 +179,20 @@ def test_listing_photo_is_downloaded_and_shrunk(photo_get: MagicMock) -> None:
 
 def test_small_listing_photo_keeps_its_size(monkeypatch: pytest.MonkeyPatch) -> None:
     get = MagicMock(
-        return_value=SimpleNamespace(content=_photo((300, 200)), raise_for_status=lambda: None)
+        return_value=SimpleNamespace(
+            content=_photo((300, 200)), raise_for_status=lambda: None
+        )
     )
     monkeypatch.setattr(ai_module.requests, "get", get)
-    assert _decoded(fetch_listing_image("https://example.com/small.png")).size == (300, 200)
+    assert _decoded(fetch_listing_image("https://example.com/small.png")).size == (
+        300,
+        200,
+    )
 
 
-def test_a_provider_can_send_smaller_photos(listing: Listing, photo_get: MagicMock) -> None:
+def test_a_provider_can_send_smaller_photos(
+    listing: Listing, photo_get: MagicMock
+) -> None:
     class SmallPhotos(DemoAI):
         image_max_side = 400
 
@@ -191,7 +211,9 @@ def test_failed_photo_download_evaluates_text_only(
     listing: Listing, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     listing.image = "https://example.com/expired.jpg"
-    monkeypatch.setattr(ai_module.requests, "get", MagicMock(side_effect=OSError("403")))
+    monkeypatch.setattr(
+        ai_module.requests, "get", MagicMock(side_effect=OSError("403"))
+    )
     assert demo_ai().listing_image(listing) is None
 
 
@@ -210,14 +232,18 @@ def test_evaluate_sends_the_prompt_and_the_photo(
     assert (res.score, res.comment, res.name) == (4, "Good match.", "demo")
     (request,) = ai.requests
     assert request["system"] == EVALUATE_SYSTEM
-    assert request["prompt"].endswith(f"\n{IMAGE_NOTE}")  # the prompt mentions the photo
+    assert request["prompt"].endswith(
+        f"\n{IMAGE_NOTE}"
+    )  # the prompt mentions the photo
     assert isinstance(request["image"], ListingImage)
     assert request["timeout"] == 30
     assert ai.connects == 1
 
 
 def test_evaluate_without_a_photo(
-    listing: Listing, item_config: DemoItemConfig, marketplace_config: DemoMarketplaceConfig
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
 ) -> None:
     ai = demo_ai()
     ai.evaluate(listing, item_config, marketplace_config)
@@ -239,9 +265,15 @@ def test_answers_are_cached_and_counted(
     ai = demo_ai()
     counter = Counter(tenant_store)
     first = ai.evaluate(listing, item_config, marketplace_config, tenant_store, counter)
-    assert AIResponse.from_cache(listing, item_config, marketplace_config, tenant_store) == first
+    assert (
+        AIResponse.from_cache(listing, item_config, marketplace_config, tenant_store)
+        == first
+    )
     # an evaluation from the cache sends no request
-    assert ai.evaluate(listing, item_config, marketplace_config, tenant_store, counter) == first
+    assert (
+        ai.evaluate(listing, item_config, marketplace_config, tenant_store, counter)
+        == first
+    )
     assert len(ai.requests) == 1
     assert counted(tenant_store, CounterItem.AI_QUERY) == 2
     assert counted(tenant_store, CounterItem.NEW_AI_QUERY) == 1
@@ -263,9 +295,18 @@ def test_an_answer_without_a_rating_is_an_error(
     ai = demo_ai()
     ai.answers = ["I cannot tell."]
     with pytest.raises(ValueError, match="Empty or invalid response from demo"):
-        ai.evaluate(listing, item_config, marketplace_config, tenant_store, Counter(tenant_store))
+        ai.evaluate(
+            listing,
+            item_config,
+            marketplace_config,
+            tenant_store,
+            Counter(tenant_store),
+        )
     assert counted(tenant_store, CounterItem.FAILED_AI_QUERY) == 1
-    assert AIResponse.from_cache(listing, item_config, marketplace_config, tenant_store) is None
+    assert (
+        AIResponse.from_cache(listing, item_config, marketplace_config, tenant_store)
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -274,7 +315,10 @@ def test_an_answer_without_a_rating_is_an_error(
         ("Rating 4: Good match.", (4, "Good match.")),
         ("Some thoughts.\n**Rating**: 2 - too   expensive", (2, "- too expensive")),
         ("Rating 5:\nGreat price and condition.", (5, "Great price and condition.")),
-        ("A fine bike at a fair price.\nRating: 3", (3, "A fine bike at a fair price.")),
+        (
+            "A fine bike at a fair price.\nRating: 3",
+            (3, "A fine bike at a fair price."),
+        ),
         ("", None),
         ("No rating here", None),
         ("Rating 9: off the scale", None),
@@ -333,7 +377,9 @@ def test_the_response_log_is_compact(
     ai.answers = ["Rating 2:\nPrice too high."]
     with caplog.at_level(logging.DEBUG, logger=logger.name):
         ai.evaluate(listing, item_config, marketplace_config)
-    logged = [r.getMessage() for r in caplog.records if "[AI-Response]" in r.getMessage()]
+    logged = [
+        r.getMessage() for r in caplog.records if "[AI-Response]" in r.getMessage()
+    ]
     assert len(logged) == 1
     assert "Rating 2: Price too high. (120 input / 30 output tokens)" in logged[0]
 
@@ -395,7 +441,9 @@ def test_rate_limit_interval(rate_limit: str, interval: float) -> None:
     assert ai_module.rate_limit_interval(rate_limit) == pytest.approx(interval)
 
 
-@pytest.mark.parametrize("rate_limit", ["15", "15/week", "0/minute", "/minute", "fast", 15])
+@pytest.mark.parametrize(
+    "rate_limit", ["15", "15/week", "0/minute", "/minute", "fast", 15]
+)
 def test_invalid_rate_limit_is_rejected(rate_limit: Any) -> None:
     with pytest.raises(ValueError, match="rate_limit"):
         AIConfig(name="demo", rate_limit=rate_limit)
@@ -476,11 +524,15 @@ def test_retry_after() -> None:
     assert ai_module.retry_after(RateLimitedError({"retry-after-ms": "1500"})) == 1.5
     assert ai_module.retry_after(RateLimitedError({})) == 5
     # an HTTP date, in the future, in the past or unreadable
-    later = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=120), usegmt=True)
-    assert ai_module.retry_after(RateLimitedError({"retry-after": later})) == pytest.approx(
-        120, abs=2
+    later = format_datetime(
+        datetime.now(timezone.utc) + timedelta(seconds=120), usegmt=True
     )
-    earlier = format_datetime(datetime.now(timezone.utc) - timedelta(seconds=120), usegmt=True)
+    assert ai_module.retry_after(
+        RateLimitedError({"retry-after": later})
+    ) == pytest.approx(120, abs=2)
+    earlier = format_datetime(
+        datetime.now(timezone.utc) - timedelta(seconds=120), usegmt=True
+    )
     assert ai_module.retry_after(RateLimitedError({"retry-after": earlier})) == 5
     assert ai_module.retry_after(RateLimitedError({"retry-after": "soon"})) == 5
     # the status of the error's response, as requests raises it
@@ -579,7 +631,9 @@ def test_api_key_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert DemoAIConfig(name="demo").api_key is None
     monkeypatch.setenv("DEMO_AI_KEY", "  key-from-env ")
     assert DemoAIConfig(name="demo").api_key == "key-from-env"
-    assert DemoAIConfig(name="demo", api_key="own").api_key == "own"  # a section's own key
+    assert (
+        DemoAIConfig(name="demo", api_key="own").api_key == "own"
+    )  # a section's own key
 
 
 def test_a_required_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -602,7 +656,9 @@ def test_hooks_have_neutral_defaults() -> None:
         AIBackend(AIConfig(name="none")).complete("system", "prompt")
 
 
-def test_an_answer_is_kept_when_only_what_decides_on_it_changes(tenant_store: StoreScope) -> None:
+def test_an_answer_is_kept_when_only_what_decides_on_it_changes(
+    tenant_store: StoreScope,
+) -> None:
     from dataclasses import replace
 
     from aimm_core.testing import demo_listing

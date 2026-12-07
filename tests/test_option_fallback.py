@@ -38,23 +38,29 @@ def _search_cities(item: DemoItemConfig, market: DemoMarketplaceConfig) -> List[
 
 
 def test_search_city_empty_item_list_falls_back_to_marketplace() -> None:
-    assert _search_cities(_item(search_city=[]), _market(search_city=["houston"])) == ["houston"]
-
-
-def test_search_city_item_overrides_marketplace() -> None:
-    assert _search_cities(_item(search_city=["dallas"]), _market(search_city=["houston"])) == [
-        "dallas"
+    assert _search_cities(_item(search_city=[]), _market(search_city=["houston"])) == [
+        "houston"
     ]
 
 
-def _check(item: DemoItemConfig, market: DemoMarketplaceConfig, listing: Listing) -> bool:
+def test_search_city_item_overrides_marketplace() -> None:
+    assert _search_cities(
+        _item(search_city=["dallas"]), _market(search_city=["houston"])
+    ) == ["dallas"]
+
+
+def _check(
+    item: DemoItemConfig, market: DemoMarketplaceConfig, listing: Listing
+) -> bool:
     mp = DemoMarketplace()
     mp.configure(market)
     return mp.exclusion_reason(listing, item, description_available=False) is None
 
 
 def test_seller_locations_empty_item_list_wins(listing: Listing) -> None:
-    assert _check(_item(seller_locations=[]), _market(seller_locations=["dallas"]), listing)
+    assert _check(
+        _item(seller_locations=[]), _market(seller_locations=["dallas"]), listing
+    )
 
 
 def test_seller_locations_unset_item_uses_marketplace(listing: Listing) -> None:
@@ -62,7 +68,9 @@ def test_seller_locations_unset_item_uses_marketplace(listing: Listing) -> None:
 
 
 def test_exclude_sellers_empty_item_list_wins(listing: Listing) -> None:
-    assert _check(_item(exclude_sellers=[]), _market(exclude_sellers=["some guy"]), listing)
+    assert _check(
+        _item(exclude_sellers=[]), _market(exclude_sellers=["some guy"]), listing
+    )
 
 
 def test_exclude_sellers_unset_item_uses_marketplace(listing: Listing) -> None:
@@ -87,7 +95,10 @@ def _loaded(market: Dict[str, Any], item: Dict[str, Any]) -> Tuple[Any, Any]:
             "marketplace": {"demo": {"search_city": "houston", **market}},
             "item": {"bike": {"search_phrases": "bike", **item}},
             "user": {"demo_chat": "1"},
-            "ai": {"demo": {"api_key": "key"}, "other": {"provider": "demo", "api_key": "key"}},
+            "ai": {
+                "demo": {"api_key": "key"},
+                "other": {"provider": "demo", "api_key": "key"},
+            },
         }
     )
     return config.item["bike"], config.marketplace["demo"]
@@ -117,7 +128,9 @@ def _loaded(market: Dict[str, Any], item: Dict[str, Any]) -> Tuple[Any, Any]:
 def test_options_of_a_config_fall_back_to_the_marketplace(
     key: str, item_value: Any, market_value: Any, expected: Any
 ) -> None:
-    item, market = _loaded({key: market_value}, {} if item_value is None else {key: item_value})
+    item, market = _loaded(
+        {key: market_value}, {} if item_value is None else {key: item_value}
+    )
     assert resolve_option(key, item, market) == expected
 
 
@@ -129,11 +142,15 @@ def test_radius_empty_item_list_falls_back_to_marketplace() -> None:
 
 def _prompt(market: Dict[str, Any], item: Dict[str, Any], listing: Listing) -> str:
     item_config, market_config = _loaded(market, item)
-    return DemoAI(DemoAIConfig(name="demo")).get_prompt(listing, item_config, market_config)
+    return DemoAI(DemoAIConfig(name="demo")).get_prompt(
+        listing, item_config, market_config
+    )
 
 
 def test_prompt_empty_item_string_wins(listing: Listing) -> None:
-    assert "MARKET PROMPT" not in _prompt({"prompt": "MARKET PROMPT"}, {"prompt": ""}, listing)
+    assert "MARKET PROMPT" not in _prompt(
+        {"prompt": "MARKET PROMPT"}, {"prompt": ""}, listing
+    )
 
 
 def test_prompt_unset_item_uses_marketplace(listing: Listing) -> None:

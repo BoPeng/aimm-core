@@ -19,7 +19,9 @@ DEFAULT_RADIUS = 500
 
 def _label(entry: Any) -> str:
     """A place's default name: its value, or a table's first value."""
-    return (entry if isinstance(entry, str) else next(iter(entry.values()))).capitalize()
+    return (
+        entry if isinstance(entry, str) else next(iter(entry.values()))
+    ).capitalize()
 
 
 @dataclass
@@ -50,12 +52,16 @@ class RegionConfig(BaseConfig):
             self.radius = [self.radius] * len(self.search_city)
         elif not self.radius:
             self.radius = [DEFAULT_RADIUS] * len(self.search_city)
-        elif not isinstance(self.radius, list) or len(self.radius) != len(self.search_city):
+        elif not isinstance(self.radius, list) or len(self.radius) != len(
+            self.search_city
+        ):
             raise ValueError(
                 f"Region {self.name} radius {self.radius} must be an integer or a list of "
                 f"integers with the same length as search_city {self.search_city}."
             )
-        elif not all(isinstance(x, int) and not isinstance(x, bool) for x in self.radius):
+        elif not all(
+            isinstance(x, int) and not isinstance(x, bool) for x in self.radius
+        ):
             raise ValueError(
                 f"Region {self.name} radius must be an integer or a list of integers with the "
                 "same length as search_city."

@@ -106,12 +106,16 @@ def test_every_family_has_a_registry() -> None:
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_plugins_are_loaded_from_their_group(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_plugins_are_loaded_from_their_group(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     groups: List[str] = []
 
     def entry_points(group: str) -> List[Any]:
         groups.append(group)
-        return [_Loaded("other", PROVIDERS[kind])] if group == registry(kind).group else []
+        return (
+            [_Loaded("other", PROVIDERS[kind])] if group == registry(kind).group else []
+        )
 
     monkeypatch.setattr(plugins, "entry_points", entry_points)
     r = fresh(kind)
@@ -124,7 +128,9 @@ def test_plugins_are_loaded_from_their_group(kind: str, monkeypatch: pytest.Monk
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_broken_plugin_is_reported_not_fatal(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_broken_plugin_is_reported_not_fatal(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     group = registry(kind).group
     entries = [
         EntryPoint("broken", "aimm_no_such_plugin:Provider", group),
@@ -133,19 +139,29 @@ def test_a_broken_plugin_is_reported_not_fatal(kind: str, monkeypatch: pytest.Mo
     ]
     monkeypatch.setattr(plugins, "entry_points", lambda group: entries)
     r = fresh(kind)
-    with pytest.warns(UserWarning, match=f"The broken {r.noun} plugin .* cannot be loaded"):
+    with pytest.warns(
+        UserWarning, match=f"The broken {r.noun} plugin .* cannot be loaded"
+    ):
         assert list(r) == ["other"]
     assert r.errors["broken"].startswith("ModuleNotFoundError")
     assert r.errors["notaclass"] == f"json:dumps is not a {r.base.__name__} class"
     assert f"No {r.noun} is installed" in r.missing_message()
-    assert "The broken plugin failed to load: ModuleNotFoundError" in r.missing_message()
+    assert (
+        "The broken plugin failed to load: ModuleNotFoundError" in r.missing_message()
+    )
     # a section that names the broken plugin is told why it cannot be used
-    with pytest.raises(ValueError, match="'broken' could not be loaded: ModuleNotFoundError"):
+    with pytest.raises(
+        ValueError, match="'broken' could not be loaded: ModuleNotFoundError"
+    ):
         r.resolve("mine", {r.type_key: "broken"})
 
 
-def test_builtins_and_providers_a_test_adds_come_first(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(plugins, "entry_points", lambda group: [_Loaded("demo", OtherAI)])
+def test_builtins_and_providers_a_test_adds_come_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        plugins, "entry_points", lambda group: [_Loaded("demo", OtherAI)]
+    )
     r = Registry(
         "group",
         DemoAI,
@@ -164,7 +180,9 @@ def test_builtins_and_providers_a_test_adds_come_first(monkeypatch: pytest.Monke
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_type_key_names_the_provider(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_type_key_names_the_provider(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     r = registry(kind)
     monkeypatch.setitem(r, "other", PROVIDERS[kind])
     assert resolve_provider(kind, "mine", {r.type_key: "other"}) == "other"
@@ -176,7 +194,9 @@ def test_the_type_key_names_the_provider(kind: str, monkeypatch: pytest.MonkeyPa
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_name_names_the_provider(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_name_names_the_provider(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setitem(registry(kind), "other", PROVIDERS[kind])
     assert resolve_provider(kind, "other", {}) == "other"
     assert resolve_provider(kind, "Other", {}) == "other"
@@ -185,18 +205,24 @@ def test_the_name_names_the_provider(kind: str, monkeypatch: pytest.MonkeyPatch)
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_provider_that_is_not_installed(kind: str) -> None:
     r = registry(kind)
-    with pytest.raises(ValueError, match=f"{r.type_key} 'nope' is not installed.*aimm-nope"):
+    with pytest.raises(
+        ValueError, match=f"{r.type_key} 'nope' is not installed.*aimm-nope"
+    ):
         resolve_provider(kind, "mine", {r.type_key: "nope"})
     # marketplace_type leaves this to the config
     assert r.resolve("mine", {r.type_key: "nope"}, check=False) == "nope"
 
 
 @pytest.mark.parametrize("kind", ["marketplace", "ai", "notification"])
-def test_the_only_or_default_provider(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_only_or_default_provider(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     r = registry(kind)
     assert resolve_provider(kind, "mine", {}) == "demo"  # the only one installed
     monkeypatch.setitem(r, "other", PROVIDERS[kind])
-    with pytest.raises(ValueError, match=f"must set {r.type_key} to one of demo, other"):
+    with pytest.raises(
+        ValueError, match=f"must set {r.type_key} to one of demo, other"
+    ):
         resolve_provider(kind, "mine", {})
     # unless one declares itself the default
     monkeypatch.setattr(PROVIDERS[kind], "is_default", True, raising=False)
@@ -207,19 +233,27 @@ def test_the_only_or_default_provider(kind: str, monkeypatch: pytest.MonkeyPatch
 def test_without_providers(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
     r = registry(kind)
     monkeypatch.delitem(r, "demo")
-    with pytest.raises(ValueError, match=f"No {r.noun} is installed.*plugins: install one"):
+    with pytest.raises(
+        ValueError, match=f"No {r.noun} is installed.*plugins: install one"
+    ):
         resolve_provider(kind, "mine", {})
-    with pytest.raises(ValueError, match=f"'nope' is not installed. No {r.noun} is installed"):
+    with pytest.raises(
+        ValueError, match=f"'nope' is not installed. No {r.noun} is installed"
+    ):
         resolve_provider(kind, "mine", {r.type_key: "nope"})
 
 
 def test_ai_sections() -> None:
     assert resolve_provider("ai", "demo", {}) == "demo"  # [ai.demo]
     assert resolve_provider("ai", "mymodel", {"provider": "demo"}) == "demo"
-    assert resolve_provider("ai", "mymodel", {"model": "fast"}) == "demo"  # the only one
+    assert (
+        resolve_provider("ai", "mymodel", {"model": "fast"}) == "demo"
+    )  # the only one
 
 
-def test_notification_sections_by_their_options(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_notification_sections_by_their_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setitem(supported_channels, "other", OtherChannel)  # type: ignore[arg-type]
     # the channel whose own options the section sets
     assert resolve_provider("notification", "phone", {"demo_token": "t"}) == "demo"
@@ -231,7 +265,10 @@ def test_notification_sections_by_their_options(monkeypatch: pytest.MonkeyPatch)
         resolve_provider("notification", "phone", {"max_retries": 1})
     # the type and the name come first
     assert resolve_provider("notification", "other", {"demo_token": "t"}) == "other"
-    assert resolve_provider("notification", "x", {"type": "demo", "other_url": "u"}) == "demo"
+    assert (
+        resolve_provider("notification", "x", {"type": "demo", "other_url": "u"})
+        == "demo"
+    )
 
 
 def test_every_provider_class_has_the_config_hooks() -> None:

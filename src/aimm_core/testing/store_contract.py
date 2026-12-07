@@ -50,7 +50,9 @@ class StoreContract:
 
     @pytest.fixture
     def store(self: "StoreContract") -> Iterator[Store]:
-        raise NotImplementedError("Provide a store fixture: a new, empty store per test.")
+        raise NotImplementedError(
+            "Provide a store fixture: a new, empty store per test."
+        )
 
     @pytest.fixture
     def clock(self: "StoreContract", store: Store) -> FakeClock:
@@ -63,7 +65,13 @@ class StoreContract:
     def test_cache_values_round_trip(
         self: "StoreContract", store: Store, clock: FakeClock
     ) -> None:
-        value = {"title": "Road bike", "price": "$100", "tags": ["a", "b"], "n": 3, "x": None}
+        value = {
+            "title": "Road bike",
+            "price": "$100",
+            "tags": ["a", "b"],
+            "n": 3,
+            "x": None,
+        }
         store.cache_set("alice", "k", value, tag="listing-details")
         assert store.cache_get("alice", "k") == value
         assert store.cache_get("bob", "k") is None  # tenants never see each other's
@@ -74,7 +82,9 @@ class StoreContract:
         assert store.cache_delete("alice", "k") is False
         assert store.cache_get("alice", "k") is None
 
-    def test_cache_entries_expire(self: "StoreContract", store: Store, clock: FakeClock) -> None:
+    def test_cache_entries_expire(
+        self: "StoreContract", store: Store, clock: FakeClock
+    ) -> None:
         store.cache_set("alice", "short", 1, expire=10)
         store.cache_set("alice", "forever", 2)
         clock.advance(9)
@@ -118,9 +128,13 @@ class StoreContract:
     def test_the_shared_area_is_a_tenant_of_its_own(
         self: "StoreContract", store: Store, clock: FakeClock
     ) -> None:
-        store.shared.set(("listing-details", "https://x/1"), {"id": "1"}, tag="listing-details")
+        store.shared.set(
+            ("listing-details", "https://x/1"), {"id": "1"}, tag="listing-details"
+        )
         assert store.scope("alice").get(("listing-details", "https://x/1")) is None
-        assert store.cache_get(SHARED, '["listing-details","https://x/1"]') == {"id": "1"}
+        assert store.cache_get(SHARED, '["listing-details","https://x/1"]') == {
+            "id": "1"
+        }
 
     def test_a_scope_takes_tuple_keys_and_prefixes(
         self: "StoreContract", store: Store, clock: FakeClock
@@ -148,12 +162,18 @@ class StoreContract:
         store.evaluation_put("alice", _record("1"))
         store.evaluation_put("alice", _record("1", item="car", stage="rejected"))
         store.evaluation_put("bob", _record("1", title="Bob's"))
-        assert (store.evaluation_get("alice", "demo", "1", "bike") or {})["title"] == "listing 1"
-        assert (store.evaluation_get("bob", "demo", "1", "bike") or {})["title"] == "Bob's"
+        assert (store.evaluation_get("alice", "demo", "1", "bike") or {})[
+            "title"
+        ] == "listing 1"
+        assert (store.evaluation_get("bob", "demo", "1", "bike") or {})[
+            "title"
+        ] == "Bob's"
         assert store.evaluation_get("alice", "demo", "2", "bike") is None
         # a new decision replaces the old one
         store.evaluation_put("alice", _record("1", stage="excluded"))
-        assert (store.evaluation_get("alice", "demo", "1", "bike") or {})["stage"] == "excluded"
+        assert (store.evaluation_get("alice", "demo", "1", "bike") or {})[
+            "stage"
+        ] == "excluded"
         assert len(store.evaluation_query("alice")) == 2
 
     def test_evaluations_are_queried_and_deleted_by_conditions(
@@ -164,9 +184,17 @@ class StoreContract:
         store.evaluation_put("alice", _record("3", time=200.0, item="car"))
         store.evaluation_put("bob", _record("4", time=50.0, marketplace="other"))
         assert [r["id"] for r in store.evaluation_query("alice")] == ["1", "3", "2"]
-        assert [r["id"] for r in store.evaluation_query("alice", item="bike")] == ["1", "2"]
-        assert [r["id"] for r in store.evaluation_query("alice", stage="rejected")] == ["2"]
-        assert [r["id"] for r in store.evaluation_query("alice", since=200.0)] == ["3", "2"]
+        assert [r["id"] for r in store.evaluation_query("alice", item="bike")] == [
+            "1",
+            "2",
+        ]
+        assert [r["id"] for r in store.evaluation_query("alice", stage="rejected")] == [
+            "2"
+        ]
+        assert [r["id"] for r in store.evaluation_query("alice", since=200.0)] == [
+            "3",
+            "2",
+        ]
         everyone = store.evaluation_query(None)
         assert [(r["tenant"], r["id"]) for r in everyone] == [
             ("bob", "4"),
@@ -179,7 +207,9 @@ class StoreContract:
         assert [r["id"] for r in store.evaluation_query("alice")] == ["2"]
         assert store.evaluation_delete("alice", listing_id="2", item="bike") == 1
 
-    def test_evaluations_expire(self: "StoreContract", store: Store, clock: FakeClock) -> None:
+    def test_evaluations_expire(
+        self: "StoreContract", store: Store, clock: FakeClock
+    ) -> None:
         store.evaluation_put("alice", _record("1"), expire_at=clock() + 10)
         store.evaluation_put("alice", _record("2"))
         clock.advance(11)
@@ -198,7 +228,11 @@ class StoreContract:
         assert first is not None and second is not None and first != second
         assert store.queue_count("search") == 2
         entry = store.claim("search", lease=60)
-        assert entry is not None and entry.id == first and entry.payload == {"item": "bike"}
+        assert (
+            entry is not None
+            and entry.id == first
+            and entry.payload == {"item": "bike"}
+        )
         assert entry.tenant == "alice" and entry.state == CLAIMED
         other = store.claim("search", lease=60)
         assert other is not None and other.id == second
@@ -245,7 +279,9 @@ class StoreContract:
         assert failed.error == "failed for good"
         assert store.queue_purge(state=FAILED) == 1
 
-    def test_a_delayed_job_waits(self: "StoreContract", store: Store, clock: FakeClock) -> None:
+    def test_a_delayed_job_waits(
+        self: "StoreContract", store: Store, clock: FakeClock
+    ) -> None:
         store.enqueue("search", "alice", {}, delay=20)
         assert store.claim("search", lease=5) is None
         assert store.queue_tenants("search") == []
@@ -262,7 +298,9 @@ class StoreContract:
         assert store.enqueue("search", "bob", {}, key="bike/demo") is not None
         entry = store.claim("search", lease=5, tenant="alice")
         assert entry is not None and entry.id == first and entry.key == "bike/demo"
-        assert store.enqueue("search", "alice", {}, key="bike/demo") is None  # still claimed
+        assert (
+            store.enqueue("search", "alice", {}, key="bike/demo") is None
+        )  # still claimed
         store.finish(first)
         assert store.enqueue("search", "alice", {}, key="bike/demo") is not None
 
@@ -280,7 +318,9 @@ class StoreContract:
         assert entry is not None and entry.payload == {"n": 2}
         assert store.queue_tenants("notify") == ["alice"]
         assert store.queue_count(tenant="alice") == 2
-        assert [e.payload["n"] for e in store.queue_entries(tenant="alice", state=READY)] == [3]
+        assert [
+            e.payload["n"] for e in store.queue_entries(tenant="alice", state=READY)
+        ] == [3]
 
     def test_jobs_are_counted_by_run_and_purged_by_tenant(
         self: "StoreContract", store: Store, clock: FakeClock

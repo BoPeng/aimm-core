@@ -205,7 +205,9 @@ async def listing_details(
     older than its ``max_age``.
     """
     policy = policy_of(market_type)
-    cached = Listing.from_cache(listing.post_url, engine.store.shared, max_age=policy.max_age)
+    cached = Listing.from_cache(
+        listing.post_url, engine.store.shared, max_age=policy.max_age
+    )
     if cached is not None:
         return cached, True
     instance: Marketplace = handle.instance
@@ -255,13 +257,19 @@ def _job(
     return listing, item_config, marketplace_config, handle
 
 
-def exclude(tenant: "Tenant", listing: Listing, item_config: ItemConfig, reason: str) -> None:
+def exclude(
+    tenant: "Tenant", listing: Listing, item_config: ItemConfig, reason: str
+) -> None:
     """Record that a listing is excluded before the AI, and count it."""
     tenant.counter.increment(CounterItem.EXCLUDED_LISTING, item_config.name)
     record_evaluation(
         tenant.store,
         EvaluationRecord.from_listing(
-            listing, item=item_config.name, stage=EXCLUDED, reason=reason, now=tenant.store.now()
+            listing,
+            item=item_config.name,
+            stage=EXCLUDED,
+            reason=reason,
+            now=tenant.store.now(),
         ),
         days=tenant.days,
     )
@@ -276,7 +284,9 @@ async def search(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     instance: Marketplace = handle.instance
     market_type = str(marketplace_config.market_type)
     quota = engine.quota_of(handle)
-    if quota is not None and engine.quotas.exhausted(quota, market_type, engine.clock.time()):
+    if quota is not None and engine.quotas.exhausted(
+        quota, market_type, engine.clock.time()
+    ):
         tenant.logger.info(
             f"""{hilight("[Search]", "fail")} The {market_type} quota is used up: {item_config.name} is searched when it is renewed."""
         )
@@ -323,7 +333,10 @@ async def search(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
             tenant.counter.increment(CounterItem.LISTING_EXAMINED, item_config.name)
             listing.name = item_config.name
             engine.enqueue(
-                "seen", tenant, _listing_job(entry, listing, first=count == 0), run=entry.run
+                "seen",
+                tenant,
+                _listing_job(entry, listing, first=count == 0),
+                run=entry.run,
             )
 
 
@@ -392,7 +405,9 @@ async def quick(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     if job is None:
         return
     listing, item_config, _, handle = job
-    reason = handle.instance.exclusion_reason(listing, item_config, description_available=False)
+    reason = handle.instance.exclusion_reason(
+        listing, item_config, description_available=False
+    )
     if reason is not None:
         exclude(tenant, listing, item_config, reason)
         return
@@ -447,8 +462,14 @@ async def full(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
 
 def log_rating(tenant: "Tenant", listing: Listing, item: str, res: AIResponse) -> None:
     if res.comment == AIResponse.NOT_EVALUATED:
-        who = f"{res.name or 'AI'} did not evaluate" if res.name else "No AI available to evaluate"
-        tenant.logger.info(f"""{hilight("[AI]", res.style)} {who} {hilight(listing.title)}.""")
+        who = (
+            f"{res.name or 'AI'} did not evaluate"
+            if res.name
+            else "No AI available to evaluate"
+        )
+        tenant.logger.info(
+            f"""{hilight("[AI]", res.style)} {who} {hilight(listing.title)}."""
+        )
         return
     tenant.logger.info(
         f"""{hilight("[AI]", res.style)} {res.name or "AI"} concludes {hilight(f"{res.conclusion} ({res.score}): {res.comment}", res.style)} for listing {hilight(listing.title)}."""
@@ -487,10 +508,14 @@ async def evaluate(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> Non
     listing, item_config, marketplace_config, _ = job
     res = await rate(tenant, listing, item_config, marketplace_config)
     log_rating(tenant, listing, item_config.name, res)
-    engine.enqueue("decide", tenant, {**entry.payload, "rating": asdict(res)}, run=entry.run)
+    engine.enqueue(
+        "decide", tenant, {**entry.payload, "rating": asdict(res)}, run=entry.run
+    )
 
 
-def threshold(item_config: ItemConfig, marketplace_config: MarketplaceConfig, first: bool) -> int:
+def threshold(
+    item_config: ItemConfig, marketplace_config: MarketplaceConfig, first: bool
+) -> int:
     """The lowest rating notified: the item's first ``rating`` on its first search, then its last."""
     values = resolve_option("rating", item_config, marketplace_config)
     return values[0 if first else -1] if values else DEFAULT_RATING
@@ -503,7 +528,9 @@ async def decide(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
         return
     listing, item_config, marketplace_config, _ = job
     res = AIResponse(**entry.payload["rating"])
-    acceptable = threshold(item_config, marketplace_config, bool(entry.payload.get("first")))
+    acceptable = threshold(
+        item_config, marketplace_config, bool(entry.payload.get("first"))
+    )
     if res.score < acceptable:
         tenant.logger.info(
             f"""{hilight("[Skip]", "fail")} Rating {hilight(f"{res.conclusion} ({res.score})")} for {listing.title} is below threshold {acceptable}."""
@@ -537,7 +564,11 @@ async def decide(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     engine.enqueue(
         "notify",
         tenant,
-        {"item": item_config.name, "marketplace": marketplace_config.name, "group": group},
+        {
+            "item": item_config.name,
+            "marketplace": marketplace_config.name,
+            "group": group,
+        },
         run=entry.run,
         key=group,
     )
@@ -564,7 +595,8 @@ def message_groups(
 async def notify(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     """Send a search's listings to the user, once the search's other jobs are done."""
     pending = sum(
-        engine.store.queue_count(stage, tenant=tenant.name, run=entry.run) for stage in UPSTREAM
+        engine.store.queue_count(stage, tenant=tenant.name, run=entry.run)
+        for stage in UPSTREAM
     )
     if pending:
         raise Postpone(engine.options.notify_settle)
@@ -574,7 +606,9 @@ async def notify(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     tenant.store.evict(prefix=("pending-notify", group))
 
 
-async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[str, Any]]) -> None:
+async def _send(
+    tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[str, Any]]
+) -> None:
     user_config = tenant.user
     target = tenant.target(payload["item"], payload["marketplace"])
     if user_config is None or target is None or not waiting:
@@ -593,7 +627,9 @@ async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[st
         ratings.append(AIResponse(**value["rating"]))
     user = User(user_config, tenant.logger, tenant.store)
     for group, group_ratings in message_groups(listings, ratings):
-        await asyncio.to_thread(user.notify, group, group_ratings, item_config, days=tenant.days)
+        await asyncio.to_thread(
+            user.notify, group, group_ratings, item_config, days=tenant.days
+        )
     tenant.logger.info(
         f"""{hilight("[Search]", "succ")} {hilight(str(len(listings)))} new listing(s) of {item_config.name}."""
     )
@@ -621,7 +657,9 @@ def status_candidates(
     return picked
 
 
-async def check_status(engine: "Engine", tenant: "Tenant", as_of: float | None = None) -> int:
+async def check_status(
+    engine: "Engine", tenant: "Tenant", as_of: float | None = None
+) -> int:
     """Check whether the tenant's recently notified listings sold; the number checked.
 
     The marketplace sets what it finds on the records (``Marketplace.check_status``), and the
@@ -633,7 +671,10 @@ async def check_status(engine: "Engine", tenant: "Tenant", as_of: float | None =
     checked = 0
     try:
         candidates = status_candidates(
-            iter_evaluations(tenant.store, since=now - STATUS_LOOKBACK, days=tenant.days), now
+            iter_evaluations(
+                tenant.store, since=now - STATUS_LOOKBACK, days=tenant.days
+            ),
+            now,
         )
         for market_type, records in candidates.items():
             handle = tenant.marketplace_for(market_type)
@@ -643,8 +684,14 @@ async def check_status(engine: "Engine", tenant: "Tenant", as_of: float | None =
             read = await handle.call(handle.instance.check_status, records, as_of)
             _spend(engine, handle, market_type, read)
             checked += read
-            for record, (state, price, was_checked) in zip(records, before, strict=True):
-                if (record.state, record.price, record.checked) == (state, price, was_checked):
+            for record, (state, price, was_checked) in zip(
+                records, before, strict=True
+            ):
+                if (record.state, record.price, record.checked) == (
+                    state,
+                    price,
+                    was_checked,
+                ):
                     continue
                 update_evaluation(
                     tenant.store,
@@ -744,7 +791,9 @@ async def clean(engine: "Engine", tenant: "Tenant | None", entry: QueueEntry) ->
     for market_type, cls in supported_marketplaces.items():
         policy = cls.data_policy()
         if policy.retention is not None:
-            removed += store.cache_evict(None, owner=market_type, before=now - policy.retention)
+            removed += store.cache_evict(
+                None, owner=market_type, before=now - policy.retention
+            )
             removed += store.evaluation_delete(
                 None, marketplace=market_type, before=now - policy.retention
             )
@@ -760,7 +809,9 @@ async def clean(engine: "Engine", tenant: "Tenant | None", entry: QueueEntry) ->
                 )
                 store.shared.delete(Listing.cache_key(str(record.get("url") or "")))
     if removed:
-        engine.logger.debug(f"""{hilight("[Clean]", "succ")} Removed {removed} stored entries.""")
+        engine.logger.debug(
+            f"""{hilight("[Clean]", "succ")} Removed {removed} stored entries."""
+        )
 
 
 StageFunction = Callable[["Engine", Any, QueueEntry], Awaitable[None]]
@@ -847,7 +898,9 @@ async def check_listing(
         condition="",
         description="",
     )
-    listing, from_cache = await listing_details(engine, handle, market_type, seed, item_config)
+    listing, from_cache = await listing_details(
+        engine, handle, market_type, seed, item_config
+    )
     listing.name = item
     await handle.call(handle.instance.add_seller_info, listing, item_config, refresh)
     excluded = handle.instance.exclusion_reason(listing, item_config)

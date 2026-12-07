@@ -88,17 +88,23 @@ def test_connection_errors_name_the_server(
     smtp: FakeSMTPServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def no_starttls(self: Any, **kwargs: Any) -> None:
-        raise smtplib.SMTPNotSupportedError("STARTTLS extension not supported by server.")
+        raise smtplib.SMTPNotSupportedError(
+            "STARTTLS extension not supported by server."
+        )
 
     monkeypatch.setattr(smtplib.SMTP, "starttls", no_starttls)
-    with pytest.raises(RuntimeError, match="does not offer STARTTLS: try smtp_port = 465"):
+    with pytest.raises(
+        RuntimeError, match="does not offer STARTTLS: try smtp_port = 465"
+    ):
         cfg.check_login(EmailNotificationConfig, SECTION)
 
     def unreachable(self: Any, *args: Any, **kwargs: Any) -> None:
         raise OSError(f"connection refused ({PASSWORD})")
 
     monkeypatch.setattr(smtplib.SMTP, "__init__", unreachable)
-    with pytest.raises(RuntimeError, match=r"Could not log in at smtp\.example\.com:587") as e:
+    with pytest.raises(
+        RuntimeError, match=r"Could not log in at smtp\.example\.com:587"
+    ) as e:
         cfg.check_login(EmailNotificationConfig, SECTION)
     assert PASSWORD not in str(e.value)
 
@@ -111,7 +117,9 @@ def test_send_test_sends_through_the_channel(
     result = tool(EmailNotificationConfig, "smtp", "send_test")["run"](SECTION)
     assert result == {"sent": True, "to": ["me@example.com"]}
     msg = smtp.messages[0]["msg"]
-    assert msg["Subject"] == cfg.TEST_TITLE and smtp.messages[0]["to"] == ["me@example.com"]
+    assert msg["Subject"] == cfg.TEST_TITLE and smtp.messages[0]["to"] == [
+        "me@example.com"
+    ]
 
     refuse_login(monkeypatch, 535, "no")
     with pytest.raises(RuntimeError, match="refused to log in, so nothing was sent"):

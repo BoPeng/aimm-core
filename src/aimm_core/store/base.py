@@ -107,7 +107,9 @@ class StorageConfig(BaseConfig):
     def options(self: "StorageConfig") -> Dict[str, Any]:
         """The store's own options: the fields a store's config class adds, set or not."""
         common = {f.name for f in fields(StorageConfig)}
-        return {f.name: getattr(self, f.name) for f in fields(self) if f.name not in common}
+        return {
+            f.name: getattr(self, f.name) for f in fields(self) if f.name not in common
+        }
 
 
 class Store(Provider):
@@ -143,7 +145,9 @@ class Store(Provider):
         Raises ValueError for an option the store does not have.
         """
         if options:
-            raise ValueError(f"The {self.name} store has no option {', '.join(sorted(options))}.")
+            raise ValueError(
+                f"The {self.name} store has no option {', '.join(sorted(options))}."
+            )
         # the time: the engine replaces it with its own clock (tests use a fake one)
         self.clock: Callable[[], float] = time.time
 
@@ -243,7 +247,11 @@ class Store(Provider):
         raise NotImplementedError
 
     def evaluation_put(
-        self: "Store", tenant: str, record: Mapping[str, Any], *, expire_at: float | None = None
+        self: "Store",
+        tenant: str,
+        record: Mapping[str, Any],
+        *,
+        expire_at: float | None = None,
     ) -> None:
         """Save a record, replacing the one of the same marketplace, id and item.
 
@@ -316,7 +324,12 @@ class Store(Provider):
         raise NotImplementedError
 
     def retry(
-        self: "Store", entry_id: int, *, delay: float, error: str = "", count: bool = True
+        self: "Store",
+        entry_id: int,
+        *,
+        delay: float,
+        error: str = "",
+        count: bool = True,
     ) -> None:
         """Put a job back, claimable ``delay`` seconds from now.
 
@@ -426,11 +439,19 @@ class StoreScope:
         return self.store.cache_delete(self.tenant, key_text(key))
 
     def incr(
-        self: "StoreScope", key: Any, by: int = 1, expire: float | None = None, tag: str = ""
+        self: "StoreScope",
+        key: Any,
+        by: int = 1,
+        expire: float | None = None,
+        tag: str = "",
     ) -> int:
-        return self.store.cache_incr(self.tenant, key_text(key), by, expire=expire, tag=tag)
+        return self.store.cache_incr(
+            self.tenant, key_text(key), by, expire=expire, tag=tag
+        )
 
-    def items(self: "StoreScope", prefix: Any = None, tag: str | None = None) -> Iterator[Any]:
+    def items(
+        self: "StoreScope", prefix: Any = None, tag: str | None = None
+    ) -> Iterator[Any]:
         found = self.store.cache_items(
             self.tenant, prefix=None if prefix is None else key_prefix(prefix), tag=tag
         )

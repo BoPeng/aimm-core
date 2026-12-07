@@ -55,7 +55,9 @@ def test_a_marketplace_checks_its_own_format(monkeypatch: pytest.MonkeyPatch) ->
 
     monkeypatch.setattr(DemoMarketplaceConfig, "check_search_city", check)
     zip_code: Any = "77002"
-    assert DemoMarketplaceConfig(name="demo", search_city=zip_code).search_city == ["77002"]
+    assert DemoMarketplaceConfig(name="demo", search_city=zip_code).search_city == [
+        "77002"
+    ]
     with pytest.raises(ValueError, match="not a ZIP code"):
         DemoMarketplaceConfig(name="demo", search_city=["houston"])
 

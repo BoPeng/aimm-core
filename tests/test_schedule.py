@@ -100,7 +100,8 @@ def test_quotas_are_counted_per_period_in_the_shared_area() -> None:
     assert quotas.stretch(quota, "demo", 160) == pytest.approx(0.5 / 0.3)
     quotas.spend(quota, "demo", 170, 3)
     assert (
-        quotas.exhausted(quota, "demo", 170) and quotas.stretch(quota, "demo", 170) == MAX_STRETCH
+        quotas.exhausted(quota, "demo", 170)
+        and quotas.stretch(quota, "demo", 170) == MAX_STRETCH
     )
     assert quotas.period_end(quota, 170) == 200
     # a new period starts afresh; a quota with a key is shared by every marketplace using it
@@ -141,7 +142,9 @@ def test_search_timers_fire_at_start_then_at_their_interval() -> None:
     clock.advance(10)
     again = make_engine(source, store=store, clock=clock)
     again.open()
-    assert again.schedule.due_time(key) == store.schedule_get("alice", "search:bike:demo")
+    assert again.schedule.due_time(key) == store.schedule_get(
+        "alice", "search:bike:demo"
+    )
     assert again.schedule.due_time(key) > clock.now  # type: ignore[operator]
     again.close()
 
@@ -156,17 +159,25 @@ def test_search_timers_fire_at_start_then_at_their_interval() -> None:
 def test_start_at_and_digest_and_status_timers() -> None:
     clock = FakeClock(at(2026, 10, 8, 9, 0))
     base = base_config(
-        notification={"phone": {"type": "demo", "demo_token": "t", "digest_at": "20:30"}}
+        notification={
+            "phone": {"type": "demo", "demo_token": "t", "digest_at": "20:30"}
+        }
     )
-    source = MemorySource(base, {"alice": tenant_config("alice", start_at=["10:00", "*:45"])})
+    source = MemorySource(
+        base, {"alice": tenant_config("alice", start_at=["10:00", "*:45"])}
+    )
     engine = make_engine(source, clock=clock, status_interval=3600)
     engine.open()
     names = sorted(t.name for t in engine.schedule.timers("alice"))
     assert names == ["digest:20:30", "search:bike:demo", "status"]
     assert engine.schedule.due_time(("alice", "status")) == clock.now + 3600
     engine.tick()
-    assert engine.schedule.due_time(("alice", "search:bike:demo")) == at(2026, 10, 8, 9, 45)
-    assert engine.schedule.due_time(("alice", "digest:20:30")) == at(2026, 10, 8, 20, 30)
+    assert engine.schedule.due_time(("alice", "search:bike:demo")) == at(
+        2026, 10, 8, 9, 45
+    )
+    assert engine.schedule.due_time(("alice", "digest:20:30")) == at(
+        2026, 10, 8, 20, 30
+    )
     assert engine.store.queue_count("digest", tenant="alice") == 1
     # search now: at once, and only searches
     clock.advance(60)

@@ -24,7 +24,9 @@ from typing import Any, Iterator, Set
 HIDDEN = "<hidden>"
 # shorter values are not secrets, and replacing them would garble the text
 SHORTEST = 4
-_SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CERT|CERT_ID|APP_ID)(_|$)")
+_SECRET_NAME = re.compile(
+    r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CERT|CERT_ID|APP_ID)(_|$)"
+)
 # the values configurations have read
 _values: Set[str] = set()
 

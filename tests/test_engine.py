@@ -45,7 +45,9 @@ def decided(engine: Engine, tenant: str) -> dict:
     return {r.id: r for r in iter_evaluations(engine.store.scope(tenant))}
 
 
-async def test_identical_searches_and_listing_pages_are_read_once_for_all_tenants() -> None:
+async def test_identical_searches_and_listing_pages_are_read_once_for_all_tenants() -> (
+    None
+):
     engine = two_tenants()
     engine.open()
     # identical marketplace sections: one instance
@@ -78,7 +80,9 @@ async def test_a_tenant_never_sees_another_tenants_data() -> None:
     engine.tenants["bob"].control.pause()
     await run(engine)
     assert set(decided(engine, "alice")) == {"1"} and decided(engine, "bob") == {}
-    assert engine.tenants["alice"].counter.since(0) and not engine.tenants["bob"].counter.since(0)
+    assert engine.tenants["alice"].counter.since(0) and not engine.tenants[
+        "bob"
+    ].counter.since(0)
     engine.resume("bob")
     await engine.drain()
     assert set(decided(engine, "bob")) == {"1"}
@@ -115,7 +119,9 @@ async def test_queued_jobs_are_resumed_after_a_restart(tmp_path: Path) -> None:
     path = tmp_path / "aimm.db"
     source = MemorySource(base_config(), {"alice": tenant_config("alice")})
     # no workers rate listings: the jobs wait in the store when the engine stops
-    first = make_engine(source, store=SqliteStore(path=path), concurrency={"evaluate": 0})
+    first = make_engine(
+        source, store=SqliteStore(path=path), concurrency={"evaluate": 0}
+    )
     first.open()
     stock(first, {"bike": [demo_listing("1"), demo_listing("2", "Another bike")]})
     await first.start()
@@ -139,7 +145,9 @@ async def test_queued_jobs_are_resumed_after_a_restart(tmp_path: Path) -> None:
     second.store.close()
 
 
-async def test_a_job_that_keeps_failing_is_given_up(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_job_that_keeps_failing_is_given_up(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     engine = two_tenants(max_attempts=2)
     engine.open()
     stock(engine, {"bike": [demo_listing("1")]})
@@ -181,7 +189,9 @@ def test_plugin_calls_are_one_at_a_time_unless_thread_safe() -> None:
     assert busiest(Handle("b", object(), lock=None)) > 1
 
 
-async def test_instances_are_shared_by_identical_sections_and_stopped_when_unused() -> None:
+async def test_instances_are_shared_by_identical_sections_and_stopped_when_unused() -> (
+    None
+):
     source = MemorySource(
         base_config(), {"alice": tenant_config("alice"), "bob": tenant_config("bob")}
     )
@@ -193,7 +203,10 @@ async def test_instances_are_shared_by_identical_sections_and_stopped_when_unuse
     for instance in engine.instances(DemoMarketplace):
         instance.stop = lambda: stopped.append("stopped")  # type: ignore[method-assign]
     # bob's marketplace now differs: an instance of its own
-    source.set("bob", {**tenant_config("bob"), "marketplace": {"demo": {"search_city": "austin"}}})
+    source.set(
+        "bob",
+        {**tenant_config("bob"), "marketplace": {"demo": {"search_city": "austin"}}},
+    )
     assert engine.sync() == ["bob"]
     assert len(engine.instances(DemoMarketplace)) == 2 and stopped == []
     source.remove("alice")
@@ -218,7 +231,9 @@ async def test_a_status_check_updates_what_marketplaces_find(
         ),
     )
 
-    def check_status(self: DemoMarketplace, records: List[EvaluationRecord], as_of: Any) -> int:
+    def check_status(
+        self: DemoMarketplace, records: List[EvaluationRecord], as_of: Any
+    ) -> int:
         for record in records:
             record.state = SOLD
             record.checked = clock.now
@@ -229,7 +244,11 @@ async def test_a_status_check_updates_what_marketplaces_find(
 
     assert await run_check(engine, tenant) == 1
     [record] = decided(engine, "alice").values()
-    assert (record.state, record.state_changed, record.checked) == (SOLD, clock.now, clock.now)
+    assert (record.state, record.state_changed, record.checked) == (
+        SOLD,
+        clock.now,
+        clock.now,
+    )
     # checked recently: not again
     assert await run_check(engine, tenant) == 0
     engine.close()
@@ -248,12 +267,15 @@ async def test_the_cleaner_applies_each_marketplace_data_policy(
     old.to_cache(old.post_url, store.shared)
     scope = store.scope("alice")
     record_evaluation(
-        scope, EvaluationRecord.from_listing(old, item="bike", stage=NOTIFIED, now=clock.now)
+        scope,
+        EvaluationRecord.from_listing(old, item="bike", stage=NOTIFIED, now=clock.now),
     )
     clock.advance(200)
     fresh = demo_listing("2", description="fresh")
     fresh.to_cache(fresh.post_url, store.shared)
-    gone = EvaluationRecord.from_listing(fresh, item="bike", stage=NOTIFIED, now=clock.now)
+    gone = EvaluationRecord.from_listing(
+        fresh, item="bike", stage=NOTIFIED, now=clock.now
+    )
     gone.state = SOLD
     record_evaluation(scope, gone)
     # without a policy nothing goes
@@ -293,7 +315,11 @@ async def test_a_quota_stretches_intervals_then_stops_searches(
     engine = make_engine(
         MemorySource(
             base_config(),
-            {"alice": tenant_config("alice", search_interval=600, max_search_interval=600)},
+            {
+                "alice": tenant_config(
+                    "alice", search_interval=600, max_search_interval=600
+                )
+            },
         ),
         clock=clock,
     )
@@ -325,9 +351,13 @@ async def test_a_quota_stretches_intervals_then_stops_searches(
 async def test_a_daily_digest_is_sent_at_its_time() -> None:
     clock = FakeClock(datetime(2026, 10, 8, 7, 0).timestamp())
     base = base_config(
-        notification={"phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}}
+        notification={
+            "phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}
+        }
     )
-    engine = make_engine(MemorySource(base, {"alice": tenant_config("alice")}), clock=clock)
+    engine = make_engine(
+        MemorySource(base, {"alice": tenant_config("alice")}), clock=clock
+    )
     engine.open()
     stock(engine, {"bike": [demo_listing("1")]})
     await run(engine)
@@ -340,7 +370,10 @@ async def test_a_daily_digest_is_sent_at_its_time() -> None:
     clock.now = datetime(2026, 10, 8, 8, 0, 1).timestamp()
     engine.tick()
     await engine.drain()
-    assert DemoChannel.sent_to[-1] == ("alice", "AI Marketplace Monitor daily digest: 1 match")
+    assert DemoChannel.sent_to[-1] == (
+        "alice",
+        "AI Marketplace Monitor daily digest: 1 match",
+    )
     # once
     engine.schedule.add(engine.schedule.get(("alice", "digest:08:00")), clock.now)  # type: ignore[arg-type]
     engine.tick()
@@ -349,7 +382,9 @@ async def test_a_daily_digest_is_sent_at_its_time() -> None:
     await engine.stop()
 
 
-async def test_stop_lets_jobs_finish_and_closes_what_the_engine_opened(tmp_path: Path) -> None:
+async def test_stop_lets_jobs_finish_and_closes_what_the_engine_opened(
+    tmp_path: Path,
+) -> None:
     from aimm_core.engine import FileSource
 
     (tmp_path / "config.toml").write_text(
@@ -374,7 +409,9 @@ async def test_stop_lets_jobs_finish_and_closes_what_the_engine_opened(tmp_path:
 
 def test_a_given_store_is_left_open() -> None:
     store = MemoryStore()
-    engine = make_engine(MemorySource({**base_config(), **tenant_config()}), store=store)
+    engine = make_engine(
+        MemorySource({**base_config(), **tenant_config()}), store=store
+    )
     engine.open()
     engine.close()
     store.cache_set("x", "k", 1)  # still usable
@@ -404,9 +441,13 @@ async def test_a_change_found_after_a_digest_cutoff_is_dated_at_it(
     clock = FakeClock(datetime(2026, 10, 8, 8, 0, 30).timestamp())
     cutoff = datetime(2026, 10, 8, 8, 0).timestamp()
     base = base_config(
-        notification={"phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}}
+        notification={
+            "phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}
+        }
     )
-    engine = make_engine(MemorySource(base, {"alice": tenant_config("alice")}), clock=clock)
+    engine = make_engine(
+        MemorySource(base, {"alice": tenant_config("alice")}), clock=clock
+    )
     engine.open()
     tenant = engine.tenants["alice"]
     record_evaluation(
@@ -419,7 +460,9 @@ async def test_a_change_found_after_a_digest_cutoff_is_dated_at_it(
     tenant.store.state_set("digest/phone", cutoff - 86400)
     cutoffs: List[Any] = []
 
-    def check_status(self: DemoMarketplace, records: List[EvaluationRecord], as_of: Any) -> int:
+    def check_status(
+        self: DemoMarketplace, records: List[EvaluationRecord], as_of: Any
+    ) -> int:
         cutoffs.append(as_of)
         records[0].state = SOLD
         return 1
@@ -431,7 +474,10 @@ async def test_a_change_found_after_a_digest_cutoff_is_dated_at_it(
     assert cutoffs == [cutoff]
     [record] = decided(engine, "alice").values()
     assert (record.state, record.state_changed) == (SOLD, cutoff)
-    assert DemoChannel.sent_to[-1] == ("alice", "AI Marketplace Monitor daily digest: 1 match")
+    assert DemoChannel.sent_to[-1] == (
+        "alice",
+        "AI Marketplace Monitor daily digest: 1 match",
+    )
     await engine.stop()
 
 
@@ -439,7 +485,9 @@ def test_digest_timers_follow_config_changes() -> None:
     clock = FakeClock(datetime(2026, 10, 8, 9, 0).timestamp())
     source = MemorySource(
         base_config(
-            notification={"phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}}
+            notification={
+                "phone": {"type": "demo", "demo_token": "t", "digest_at": "08:00"}
+            }
         ),
         {"alice": tenant_config("alice")},
     )
@@ -447,7 +495,9 @@ def test_digest_timers_follow_config_changes() -> None:
     engine.open()
 
     def names() -> List[str]:
-        return sorted(t.name for t in engine.schedule.timers("alice") if t.kind == "digest")
+        return sorted(
+            t.name for t in engine.schedule.timers("alice") if t.kind == "digest"
+        )
 
     assert names() == ["digest:08:00"]
     source.base["notification"]["phone"]["digest_at"] = "20:00"
@@ -460,7 +510,9 @@ def test_digest_timers_follow_config_changes() -> None:
     engine.close()
 
 
-async def test_jobs_of_removed_tenants_are_dropped_and_timers_survive_failures() -> None:
+async def test_jobs_of_removed_tenants_are_dropped_and_timers_survive_failures() -> (
+    None
+):
     source = MemorySource(base_config(), {"alice": tenant_config("alice")})
     engine = make_engine(source)
     engine.open()
@@ -492,11 +544,16 @@ def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None
     engine = make_engine(MemorySource(base_config(), {"alice": tenant_config("alice")}))
     engine.open()
     tenant = engine.tenants["alice"]
-    item, market = tenant.config.item_targets["bike"]["demo"], tenant.config.marketplace["demo"]
+    item, market = (
+        tenant.config.item_targets["bike"]["demo"],
+        tenant.config.marketplace["demo"],
+    )
     listing = demo_listing("1")
     now = engine.clock.time()
     tenant.store.state_set("changed/bike", now)
-    old = EvaluationRecord.from_listing(listing, item="bike", stage=NOTIFIED, now=now - 60)
+    old = EvaluationRecord.from_listing(
+        listing, item="bike", stage=NOTIFIED, now=now - 60
+    )
     assert not reconsider(tenant, old, listing, item, market, now)
     old.stage = "rejected"
     assert reconsider(tenant, old, listing, item, market, now)
@@ -515,7 +572,9 @@ def test_a_broken_base_config_stops_the_engine_unless_it_may_open_anyway(
     engine = Engine(
         FileSource(base),
         EngineOptions(
-            **FAST, open_broken_base=True, store_defaults={"path": str(tmp_path / "a.db")}
+            **FAST,
+            open_broken_base=True,
+            store_defaults={"path": str(tmp_path / "a.db")},
         ),
     )
     engine.open()

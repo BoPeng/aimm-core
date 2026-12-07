@@ -70,7 +70,8 @@ def _stars(score: int) -> Markup:
 def environment() -> Environment:
     """The Jinja2 environment of the templates, escaping every value."""
     env = Environment(
-        loader=FileSystemLoader(TEMPLATE_DIR), autoescape=select_autoescape(["html", "xml", "j2"])
+        loader=FileSystemLoader(TEMPLATE_DIR),
+        autoescape=select_autoescape(["html", "xml", "j2"]),
     )
     env.filters["bold_headers"] = _bold_headers
     env.filters["seller_status"] = seller_status
@@ -130,7 +131,9 @@ def email_text(
         NotificationStatus.LISTING_DISCOUNTED: "[DISCOUNTED] ",
     }
     messages = []
-    for listing, rating, ns in zip(listings, ratings, notification_status, strict=False):
+    for listing, rating, ns in zip(
+        listings, ratings, notification_status, strict=False
+    ):
         if not _is_sent(ns, force):
             continue
         rated = rating.comment != AIResponse.NOT_EVALUATED
@@ -180,7 +183,9 @@ def listing_email(
     """The email of the listings sent (new, changed or reminders; all with ``force``)."""
     sent = [
         (listing, rating, ns)
-        for listing, rating, ns in zip(listings, ratings, notification_status, strict=False)
+        for listing, rating, ns in zip(
+            listings, ratings, notification_status, strict=False
+        )
         if _is_sent(ns, force)
     ]
     images = listing_images([x[0] for x in sent], logger=logger)
@@ -210,7 +215,9 @@ def digest_email(digest: "Digest") -> EmailContent:
     """The full daily digest: every item, with its matches, updates and rejections."""
     active, quiet = split_quiet(digest)
     when = "today" if digest.is_daily else digest.window
-    no_matches = f"No matches {when}; aimm ran {_count(digest.total.searches, 'search')}."
+    no_matches = (
+        f"No matches {when}; aimm ran {_count(digest.total.searches, 'search')}."
+    )
     quiet_line = (
         f"Nothing new {digest.window}: "
         + ", ".join(f"{x.name} ({_count(x.searches, 'search')})" for x in quiet)

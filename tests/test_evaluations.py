@@ -116,7 +116,9 @@ def test_iter_filters(eval_cache: StoreScope) -> None:
     assert [r.id for r in _all(eval_cache, item="bike", stage=NOTIFIED)] == ["2"]
 
 
-def test_lower_history_days_hides_and_evicts_old_records(eval_cache: StoreScope) -> None:
+def test_lower_history_days_hides_and_evicts_old_records(
+    eval_cache: StoreScope,
+) -> None:
     now = time.time()
     record_evaluation(eval_cache, _record("old", when=now - 3 * 86400), days=30)
     record_evaluation(eval_cache, _record("new", when=now - 3600), days=30)
@@ -126,7 +128,9 @@ def test_lower_history_days_hides_and_evicts_old_records(eval_cache: StoreScope)
     assert eval_cache.evaluation_get("demo", "old", "bike") is None
     assert eval_cache.evaluation_get("demo", "new", "bike") is not None
     # filtered reads evict too
-    record_evaluation(eval_cache, _record("old", item="tv", when=now - 3 * 86400), days=30)
+    record_evaluation(
+        eval_cache, _record("old", item="tv", when=now - 3 * 86400), days=30
+    )
     assert _all(eval_cache, item="bike", stage=EXCLUDED, days=1)[0].id == "new"
     assert eval_cache.evaluation_get("demo", "old", "tv") is None
 
@@ -135,15 +139,29 @@ def test_lower_history_days_hides_and_evicts_old_records(eval_cache: StoreScope)
     ("old", "new", "price", "previous", "changed"),
     [
         ("$100", "$80", "$80", "$100", True),  # a changed price
-        ("$100", "$80 | $100", "$80 | $100", "$100", True),  # the card shows a new, lower price
+        (
+            "$100",
+            "$80 | $100",
+            "$80 | $100",
+            "$100",
+            True,
+        ),  # the card shows a new, lower price
         ("", "$80 | $100", "$80 | $100", "$100", False),  # first sighting: no drop seen
         ("$80 | $100", "$80 | $100", "$80 | $100", "$100", False),  # same reduced card
-        ("$80", "$80 | $100", "$80 | $100", "$100", False),  # old price learned, not a change
+        (
+            "$80",
+            "$80 | $100",
+            "$80 | $100",
+            "$100",
+            False,
+        ),  # old price learned, not a change
         ("$100", "$100", "$100", "", False),  # unchanged
         ("$100", "", "$100", "", False),  # no price on the card
     ],
 )
-def test_apply_price(old: str, new: str, price: str, previous: str, changed: bool) -> None:
+def test_apply_price(
+    old: str, new: str, price: str, previous: str, changed: bool
+) -> None:
     record = _record(price=old) if old else _record(price="")
     apply_price(record, new, 1000.0)
     assert (record.price, record.previous_price) == (price, previous)
@@ -153,7 +171,11 @@ def test_apply_price(old: str, new: str, price: str, previous: str, changed: boo
 def test_new_reduced_listing_knows_its_previous_price(eval_cache: StoreScope) -> None:
     record_evaluation(eval_cache, _record(price="$80 | $100", when=T))
     (saved,) = _all(eval_cache)
-    assert (saved.price, saved.previous_price, saved.price_changed) == ("$80 | $100", "$100", 0.0)
+    assert (saved.price, saved.previous_price, saved.price_changed) == (
+        "$80 | $100",
+        "$100",
+        0.0,
+    )
 
 
 def test_unchanged_reduced_price_is_not_a_change(eval_cache: StoreScope) -> None:
@@ -167,12 +189,18 @@ def test_unchanged_reduced_price_is_not_a_change(eval_cache: StoreScope) -> None
 T = time.time()
 
 
-def test_record_seen_updates_status_but_not_the_decision(eval_cache: StoreScope) -> None:
+def test_record_seen_updates_status_but_not_the_decision(
+    eval_cache: StoreScope,
+) -> None:
     record_evaluation(eval_cache, _record(stage=NOTIFIED, rating=5, when=T + 100))
     record_seen(eval_cache, "demo", "1", "bike", "$80", now=T + 500)
     (saved,) = _all(eval_cache)
     assert (saved.time, saved.stage, saved.rating) == (T + 100, NOTIFIED, 5)
-    assert (saved.last_seen, saved.price, saved.previous_price) == (T + 500, "$80", "$100")
+    assert (saved.last_seen, saved.price, saved.previous_price) == (
+        T + 500,
+        "$80",
+        "$100",
+    )
 
 
 def test_record_seen_ignores_listings_without_a_record(eval_cache: StoreScope) -> None:
@@ -182,8 +210,12 @@ def test_record_seen_ignores_listings_without_a_record(eval_cache: StoreScope) -
 
 def test_update_evaluation_sets_state_and_its_time(eval_cache: StoreScope) -> None:
     record_evaluation(eval_cache, _record(stage=NOTIFIED, when=T + 100))
-    update_evaluation(eval_cache, "demo", "1", "bike", state=PENDING, checked=T + 200, now=T + 200)
-    update_evaluation(eval_cache, "demo", "1", "bike", state=PENDING, checked=T + 300, now=T + 300)
+    update_evaluation(
+        eval_cache, "demo", "1", "bike", state=PENDING, checked=T + 200, now=T + 200
+    )
+    update_evaluation(
+        eval_cache, "demo", "1", "bike", state=PENDING, checked=T + 300, now=T + 300
+    )
     (saved,) = _all(eval_cache)
     assert (saved.state, saved.state_changed, saved.checked, saved.time) == (
         PENDING,
@@ -196,7 +228,9 @@ def test_update_evaluation_sets_state_and_its_time(eval_cache: StoreScope) -> No
 
 def test_record_evaluation_keeps_the_status(eval_cache: StoreScope) -> None:
     record_evaluation(eval_cache, _record(stage=REJECTED, when=T + 100))
-    update_evaluation(eval_cache, "demo", "1", "bike", state=SOLD, checked=T + 150, now=T + 150)
+    update_evaluation(
+        eval_cache, "demo", "1", "bike", state=SOLD, checked=T + 150, now=T + 150
+    )
     # decided again on the next search, at a lower price
     record_evaluation(eval_cache, _record(stage=REJECTED, when=T + 200, price="$90"))
     (saved,) = _all(eval_cache)
@@ -209,7 +243,10 @@ def test_record_evaluation_keeps_the_status(eval_cache: StoreScope) -> None:
 
 
 def test_monitor_config_evaluation_history_days() -> None:
-    assert MonitorConfig(name="monitor", evaluation_history_days=7).evaluation_history_days == 7
+    assert (
+        MonitorConfig(name="monitor", evaluation_history_days=7).evaluation_history_days
+        == 7
+    )
     assert MonitorConfig(name="monitor").evaluation_history_days is None
     for bad in (0, -1, "30", True, 1.5):
         with pytest.raises(ValueError, match="evaluation_history_days"):
@@ -247,7 +284,12 @@ def _item(**kwargs: Any) -> DemoItemConfig:
             "missing required title keywords: carbon",
         ),
         ({"title_keywords": ["carbon"]}, {}, {"title": "Carbon road bike"}, None),
-        ({}, {"seller_locations": ["dallas"]}, {"location": "Katy, TX"}, "out of area: Katy, TX"),
+        (
+            {},
+            {"seller_locations": ["dallas"]},
+            {"location": "Katy, TX"},
+            "out of area: Katy, TX",
+        ),
         ({}, {"exclude_sellers": ["jane"]}, {}, "banned seller: Jane"),
         ({}, {}, {}, None),
     ],

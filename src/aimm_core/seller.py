@@ -77,7 +77,9 @@ class Seller:
     def joined(self: "Seller") -> str:
         """When the account was created: "<platform> in 2019", or "in 2019" without one."""
         return (
-            f"{self.platform} in {self.joined_year}" if self.platform else f"in {self.joined_year}"
+            f"{self.platform} in {self.joined_year}"
+            if self.platform
+            else f"in {self.joined_year}"
         )
 
     def summary(self: "Seller", reviews: bool = True) -> str:
@@ -95,11 +97,14 @@ class Seller:
         if self.highly_rated:
             parts.append("badge: highly rated")
         if self.active_listings is not None:
-            count = f"{self.active_listings}{'+' if self.active_listings_capped else ''}"
+            count = (
+                f"{self.active_listings}{'+' if self.active_listings_capped else ''}"
+            )
             parts.append(f"{count} active listing" + ("s" if count != "1" else ""))
         if self.sold_listings is not None:
             parts.append(
-                f"{self.sold_listings} sold listing" + ("s" if self.sold_listings != 1 else "")
+                f"{self.sold_listings} sold listing"
+                + ("s" if self.sold_listings != 1 else "")
             )
         if self.strengths:
             parts.append("buyers appreciate: " + ", ".join(self.strengths))
@@ -163,7 +168,9 @@ def seller_warnings(
     year = year or datetime.now().year
     warnings: List[str] = []
     new_account = bool(
-        min_account_years and seller.joined_year and year - seller.joined_year < min_account_years
+        min_account_years
+        and seller.joined_year
+        and year - seller.joined_year < min_account_years
     )
     if new_account:
         warnings.append(f"new account (joined {seller.joined()})")
@@ -173,7 +180,9 @@ def seller_warnings(
         and (seller.rating_count or 0) >= MIN_RATINGS_FOR_RATING
         and seller.rating < min_rating
     ):
-        warnings.append(f"low rating ({seller.rating:g} out of 5 from {seller.rating_count})")
+        warnings.append(
+            f"low rating ({seller.rating:g} out of 5 from {seller.rating_count})"
+        )
     active = seller.active_listings
     if max_listings and active is not None and active >= max_listings:
         warnings.append(
@@ -222,12 +231,17 @@ def seller_status(seller_info: Dict[str, Any] | None) -> str:
     elif seller.profile_checked and seller.checked_at:
         checked = datetime.fromtimestamp(seller.checked_at).strftime("%Y-%m-%d")
         text = ", ".join(
-            x for x in (seller.summary(reviews=False), f"profile checked {checked}") if x
+            x
+            for x in (seller.summary(reviews=False), f"profile checked {checked}")
+            if x
         )
     else:
         text = "; ".join(
             x
-            for x in (seller.summary(reviews=False), "not verified (profile could not be read)")
+            for x in (
+                seller.summary(reviews=False),
+                "not verified (profile could not be read)",
+            )
             if x
         )
     if seller is not None and seller.name:

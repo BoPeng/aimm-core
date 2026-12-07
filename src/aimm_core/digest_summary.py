@@ -51,7 +51,9 @@ def _line(listing: DigestListing, with_comment: bool = True) -> str:
     return "- " + ", ".join(parts) + comment
 
 
-def summary_prompt(item: ItemDigest, digest: Digest, item_config: Any | None = None) -> str:
+def summary_prompt(
+    item: ItemDigest, digest: Digest, item_config: Any | None = None
+) -> str:
     """What the AI is told about an item's day."""
     lines: List[str] = [f"Item: {item.name}"]
     if item_config is not None:
@@ -86,7 +88,9 @@ def summary_prompt(item: ItemDigest, digest: Digest, item_config: Any | None = N
     return "\n".join(lines)
 
 
-def summary_key(item_name: str, since: float, until: float) -> Tuple[str, str, str, float, float]:
+def summary_key(
+    item_name: str, since: float, until: float
+) -> Tuple[str, str, str, float, float]:
     """Cache key of an item's summary for the digest window from ``since`` to ``until``."""
     return (CacheType.DIGEST.value, "summary", item_name, since, until)
 
@@ -145,7 +149,10 @@ def add_summaries(
         item.summary = _clean(answer)
         with suppress(Exception):
             c.set(
-                key, item.summary, expire=MAX_CATCH_UP + DIGEST_PERIOD, tag=CacheType.DIGEST.value
+                key,
+                item.summary,
+                expire=MAX_CATCH_UP + DIGEST_PERIOD,
+                tag=CacheType.DIGEST.value,
             )
     if skipped and logger:
         logger.warning(

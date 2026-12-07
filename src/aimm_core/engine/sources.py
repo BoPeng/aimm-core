@@ -115,7 +115,9 @@ def _sections(kind: str, value: Any) -> List[Tuple[str, Mapping[str, Any]]]:
     """The sections of a kind, as (label, options): ``[kind.name]``, or ``[kind]``."""
     if not isinstance(value, dict):
         return []
-    if kind in ("monitor", "user") or not all(isinstance(v, dict) for v in value.values()):
+    if kind in ("monitor", "user") or not all(
+        isinstance(v, dict) for v in value.values()
+    ):
         return [(kind, value)]
     return [(f"{kind}.{name}", options) for name, options in value.items()]
 
@@ -124,7 +126,9 @@ def _environment_references(value: Any, path: str) -> Iterator[str]:
     """The paths in ``value``, at any depth, of the strings that read a variable (``${VAR}``)."""
     if isinstance(value, Mapping):
         for key, item in value.items():
-            yield from _environment_references(item, f"{path}.{key}" if path else str(key))
+            yield from _environment_references(
+                item, f"{path}.{key}" if path else str(key)
+            )
     elif isinstance(value, list):
         for item in value:
             yield from _environment_references(item, path)
@@ -135,7 +139,9 @@ def _environment_references(value: Any, path: str) -> Iterator[str]:
             yield path
 
 
-def check_tenant_sections(tenant: str, data: Mapping[str, Any], settings: MonitorConfig) -> None:
+def check_tenant_sections(
+    tenant: str, data: Mapping[str, Any], settings: MonitorConfig
+) -> None:
     """Check a tenant's own sections against the base config's limits.
 
     Raises ValueError naming the first section or option a tenant may not set: a kind of
@@ -145,7 +151,10 @@ def check_tenant_sections(tenant: str, data: Mapping[str, Any], settings: Monito
     allowed = settings.tenant_sections
     for kind, value in data.items():
         if allowed is not None and kind not in allowed:
-            names = ", ".join(f"[{label}]" for label, _ in _sections(kind, value)) or f"[{kind}]"
+            names = (
+                ", ".join(f"[{label}]" for label, _ in _sections(kind, value))
+                or f"[{kind}]"
+            )
             raise ValueError(
                 f"Tenant {hilight(tenant)} sets {names}, but a tenant may set only "
                 f"{', '.join(allowed) or 'no'} sections; the rest comes from the base config."
@@ -159,7 +168,8 @@ def check_tenant_sections(tenant: str, data: Mapping[str, Any], settings: Monito
                         "the base config, never from a tenant's file."
                     )
                 if any(
-                    fnmatch.fnmatchcase(path, pattern) for pattern in settings.locked_keys or []
+                    fnmatch.fnmatchcase(path, pattern)
+                    for pattern in settings.locked_keys or []
                 ):
                     raise ValueError(
                         f"Tenant {hilight(tenant)} sets {path}, which the base config locks."
@@ -228,7 +238,9 @@ class MemorySource(ConfigSource):
             for name, t in self.tenants.items()
         }
         base = json.loads(json.dumps(self.base))
-        return Snapshot(base=base, tenants=tenants or _default_tenant(base, "the base config"))
+        return Snapshot(
+            base=base, tenants=tenants or _default_tenant(base, "the base config")
+        )
 
     def describe(self: "MemorySource") -> str:
         return "configurations given as data"
@@ -279,7 +291,9 @@ class FileSource(ConfigSource):
             if error is not None:
                 return Snapshot(error=error)
         if not self.tenant_paths:
-            return Snapshot(base=base, tenants=_default_tenant(base, str(self.base_path)))
+            return Snapshot(
+                base=base, tenants=_default_tenant(base, str(self.base_path))
+            )
         tenants: Dict[str, TenantData] = {}
         for path in self.tenant_paths:
             name = path.stem
@@ -293,5 +307,7 @@ class FileSource(ConfigSource):
         return Snapshot(base=base, tenants=tenants)
 
     def describe(self: "FileSource") -> str:
-        paths = ([self.base_path] if self.base_path is not None else []) + self.tenant_paths
+        paths = (
+            [self.base_path] if self.base_path is not None else []
+        ) + self.tenant_paths
         return ", ".join(str(p) for p in paths)

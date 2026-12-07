@@ -130,7 +130,8 @@ class EmailNotificationConfig(NotificationConfig):
         if isinstance(self.email, str):
             self.email = [self.email]
         if not isinstance(self.email, list) or not all(
-            isinstance(x, str) and "@" in x and "." in x.split("@")[-1] for x in self.email
+            isinstance(x, str) and "@" in x and "." in x.split("@")[-1]
+            for x in self.email
         ):
             raise ValueError(
                 f"{hilight(self.name)}: email must be an email address or a list of them."
@@ -348,7 +349,9 @@ class EmailNotificationConfig(NotificationConfig):
             if logger:
                 logger.debug("No new listings. No email sent.")
             return False
-        content = listing_email(listings, ratings, notification_status, force, logger=logger)
+        content = listing_email(
+            listings, ratings, notification_status, force, logger=logger
+        )
         return self._send(title, content, logger)
 
     def send_digest(
@@ -388,9 +391,15 @@ class EmailNotificationConfig(NotificationConfig):
             alternative.attach(MIMEText(content.html, "html", "utf-8"))
         for image in content.images:
             subtype = image.content_type.split("/")[-1].split(";")[0].strip() or None
-            part = MIMEImage(image.data, _subtype=subtype) if subtype else MIMEImage(image.data)
+            part = (
+                MIMEImage(image.data, _subtype=subtype)
+                if subtype
+                else MIMEImage(image.data)
+            )
             part.add_header("Content-ID", f"<{image.cid}>")
-            part.add_header("Content-Disposition", "inline", filename=f"{image.cid}.{subtype}")
+            part.add_header(
+                "Content-Disposition", "inline", filename=f"{image.cid}.{subtype}"
+            )
             msg.attach(part)
         return msg
 

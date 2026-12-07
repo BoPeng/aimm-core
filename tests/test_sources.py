@@ -44,7 +44,10 @@ def write(path: Path, text: str) -> Path:
 
 
 def test_a_base_config_with_items_and_no_tenants_is_one_tenant(tmp_path: Path) -> None:
-    base = write(tmp_path / "config.toml", BASE + '[item.bike]\nsearch_phrases = "bike"\n[user]\n')
+    base = write(
+        tmp_path / "config.toml",
+        BASE + '[item.bike]\nsearch_phrases = "bike"\n[user]\n',
+    )
     snapshot = FileSource(base).snapshot()
     assert list(snapshot.tenants) == [DEFAULT_TENANT]
     assert snapshot.base["item"]["bike"]["search_phrases"] == "bike"
@@ -52,9 +55,9 @@ def test_a_base_config_with_items_and_no_tenants_is_one_tenant(tmp_path: Path) -
     write(base, BASE)
     assert FileSource(base).snapshot().tenants == {}
     assert MemorySource(base_config()).snapshot().tenants == {}
-    assert list(MemorySource({**base_config(), **tenant_config()}).snapshot().tenants) == [
-        DEFAULT_TENANT
-    ]
+    assert list(
+        MemorySource({**base_config(), **tenant_config()}).snapshot().tenants
+    ) == [DEFAULT_TENANT]
 
 
 def test_each_tenant_file_is_laid_over_the_base(tmp_path: Path) -> None:
@@ -64,13 +67,18 @@ def test_each_tenant_file_is_laid_over_the_base(tmp_path: Path) -> None:
         '[item.bike]\nsearch_phrases = "bike"\n[marketplace.demo]\ncategory = "bikes"\n'
         '[user]\ndemo_chat = "42"\n',
     )
-    bob = write(tmp_path / "users" / "bob.toml", '[item.tv]\nsearch_phrases = "tv"\n[user]\n')
+    bob = write(
+        tmp_path / "users" / "bob.toml", '[item.tv]\nsearch_phrases = "tv"\n[user]\n'
+    )
     snapshot = FileSource(base, [alice, bob]).snapshot()
     # each file is a tenant named after it; the base is not a tenant of its own
     assert list(snapshot.tenants) == ["alice", "bob"]
     data = tenant_config_data(snapshot.base, snapshot.tenants["alice"])
     # a tenant's section refines the base's key by key
-    assert data["marketplace"]["demo"] == {"search_city": "houston", "category": "bikes"}
+    assert data["marketplace"]["demo"] == {
+        "search_city": "houston",
+        "category": "bikes",
+    }
     assert data["user"] == {"demo_chat": "42"}
     assert data["ai"] == {"demo": {}}
     # versions change with the tenant's file, or the base
@@ -108,14 +116,18 @@ def settings(**values: Any) -> MonitorConfig:
 
 def test_tenant_sections_limit_what_a_tenant_file_sets() -> None:
     hosted = settings(tenant_sections=["item", "marketplace", "notification"])
-    check_tenant_sections("alice", {"item": {"bike": {}}, "marketplace": {"demo": {}}}, hosted)
+    check_tenant_sections(
+        "alice", {"item": {"bike": {}}, "marketplace": {"demo": {}}}, hosted
+    )
     for data, named in (
         ({"ai": {"shared": {"model": "x"}}}, r"\[ai\.shared\]"),
         ({"user": {"demo_chat": "1"}}, r"\[user\]"),
         ({"storage": {"local": {}}}, r"\[storage\.local\]"),
         ({"monitor": {"evaluation_history_days": 3}}, r"\[monitor\]"),
     ):
-        with pytest.raises(ValueError, match=f"sets {named}, but a tenant may set only item"):
+        with pytest.raises(
+            ValueError, match=f"sets {named}, but a tenant may set only item"
+        ):
             check_tenant_sections("alice", data, hosted)
     # without a limit, everything (a local aimm)
     check_tenant_sections("alice", {"ai": {"x": {}}, "monitor": {}}, settings())
@@ -124,17 +136,25 @@ def test_tenant_sections_limit_what_a_tenant_file_sets() -> None:
 def test_a_tenant_file_never_sets_secrets_or_locked_keys() -> None:
     for key in ("api_key", "smtp_password", "demo_token", "service_api_key", "secret"):
         with pytest.raises(ValueError, match=f"sets notification.x.{key}, a secret"):
-            check_tenant_sections("alice", {"notification": {"x": {key: "v"}}}, settings())
+            check_tenant_sections(
+                "alice", {"notification": {"x": {key: "v"}}}, settings()
+            )
     locked = settings(locked_keys=["marketplace.ebay.app_id", "marketplace.*.category"])
     with pytest.raises(
         ValueError, match=r"sets marketplace\.ebay\.app_id, which the base config locks"
     ):
-        check_tenant_sections("alice", {"marketplace": {"ebay": {"app_id": "x"}}}, locked)
+        check_tenant_sections(
+            "alice", {"marketplace": {"ebay": {"app_id": "x"}}}, locked
+        )
     with pytest.raises(
         ValueError, match=r"marketplace\.demo\.category, which the base config locks"
     ):
-        check_tenant_sections("alice", {"marketplace": {"demo": {"category": "x"}}}, locked)
-    check_tenant_sections("alice", {"marketplace": {"ebay": {"search_city": "1"}}}, locked)
+        check_tenant_sections(
+            "alice", {"marketplace": {"demo": {"category": "x"}}}, locked
+        )
+    check_tenant_sections(
+        "alice", {"marketplace": {"ebay": {"search_city": "1"}}}, locked
+    )
 
 
 @pytest.mark.parametrize(
@@ -145,30 +165,47 @@ def test_a_tenant_file_never_sets_secrets_or_locked_keys() -> None:
             {"item": {"bike": {"search_phrases": ["a", "${HOST_VALUE}"]}}},
             "item.bike.search_phrases",
         ),
-        ({"item": {"bike": {"search_city": {"demo": "${HOST_VALUE}"}}}}, "search_city.demo"),
+        (
+            {"item": {"bike": {"search_city": {"demo": "${HOST_VALUE}"}}}},
+            "search_city.demo",
+        ),
         ({"user": {"demo_chat": "${HOST_VALUE}"}}, "user.demo_chat"),
         ({"notification": {"x": {"type": "${HOST_VALUE}"}}}, "notification.x.type"),
         # a plugin's own table may have any shape
         ({"plugin_table": {"a": [{"b": "${HOST_VALUE}"}]}}, "plugin_table.a.b"),
         ({"plugin_list": ["${HOST_VALUE}"]}, "plugin_list"),
         # an option that is trimmed when it is read
-        ({"item": {"bike": {"description": " ${HOST_VALUE}\n"}}}, "item.bike.description"),
+        (
+            {"item": {"bike": {"description": " ${HOST_VALUE}\n"}}},
+            "item.bike.description",
+        ),
     ],
 )
-def test_a_tenant_file_never_reads_the_environment(data: Dict[str, Any], path: str) -> None:
-    with pytest.raises(ValueError, match=rf"{path.replace('.', '[.]')}.*environment variable"):
+def test_a_tenant_file_never_reads_the_environment(
+    data: Dict[str, Any], path: str
+) -> None:
+    with pytest.raises(
+        ValueError, match=rf"{path.replace('.', '[.]')}.*environment variable"
+    ):
         check_tenant_sections("alice", data, settings())
 
 
 def test_a_tenant_file_may_mention_a_dollar_sign() -> None:
     data = {
-        "item": {"bike": {"description": "under ${50}, or ${HOST_VALUE} off", "max_price": "$5"}}
+        "item": {
+            "bike": {
+                "description": "under ${50}, or ${HOST_VALUE} off",
+                "max_price": "$5",
+            }
+        }
     }
     check_tenant_sections("alice", data, settings())
 
 
 def test_the_engine_settings_are_checked() -> None:
-    assert monitor_settings({"monitor": {"tenant_sections": "item"}}).tenant_sections == ["item"]
+    assert monitor_settings(
+        {"monitor": {"tenant_sections": "item"}}
+    ).tenant_sections == ["item"]
     with pytest.raises(ValueError, match="no option colour"):
         monitor_settings({"monitor": {"colour": "red"}})
     with pytest.raises(ValueError, match="tenant_sections must be a list of names"):
@@ -204,7 +241,8 @@ def test_only_the_base_config_reads_the_environment(
     # a base config that is the one tenant reads it anywhere
     write(
         base,
-        BASE + '[item.bike]\nsearch_phrases = "bike"\ndescription = "${HOST_VALUE}"\n[user]\n',
+        BASE
+        + '[item.bike]\nsearch_phrases = "bike"\ndescription = "${HOST_VALUE}"\n[user]\n',
     )
     engine = make_engine(FileSource(base))
     engine.open()
@@ -224,7 +262,10 @@ async def test_a_hosted_tenant_sets_only_what_the_base_allows() -> None:
     )
     source = MemorySource(base)
     # only search_phrases, and who the user is: every marketplace, the base's AI and channel
-    source.set("t1", {"item": {"bike": {"search_phrases": "bike"}}, "user": {"demo_chat": "c1"}})
+    source.set(
+        "t1",
+        {"item": {"bike": {"search_phrases": "bike"}}, "user": {"demo_chat": "c1"}},
+    )
     engine = make_engine(source)
     engine.open()
     assert list(engine.tenants) == ["t1"] and engine.errors == {}
@@ -252,7 +293,10 @@ async def test_a_hosted_tenant_sets_only_what_the_base_allows() -> None:
         },
     )
     engine.sync()
-    assert "marketplace.demo.search_city, which the base config locks" in engine.errors["t1"][1]
+    assert (
+        "marketplace.demo.search_city, which the base config locks"
+        in engine.errors["t1"][1]
+    )
     # a channel of the tenant's own
     source.set(
         "t1",
@@ -272,14 +316,21 @@ async def test_items_need_only_search_phrases_where_marketplaces_search_everywhe
 ) -> None:
     base = base_config(marketplace={"demo": {}})
     source = MemorySource(
-        base, {"t": {"item": {"bike": {"search_phrases": "bike"}}, "user": {"demo_chat": "t"}}}
+        base,
+        {
+            "t": {
+                "item": {"bike": {"search_phrases": "bike"}},
+                "user": {"demo_chat": "t"},
+            }
+        },
     )
     engine = make_engine(source)
     engine.open()
     assert "No search_city" in engine.errors["t"][1]
     monkeypatch.setattr(DemoMarketplace, "requires_location", False)
     source.set(
-        "t", {"item": {"bike": {"search_phrases": "road bike"}}, "user": {"demo_chat": "t"}}
+        "t",
+        {"item": {"bike": {"search_phrases": "road bike"}}, "user": {"demo_chat": "t"}},
     )
     assert engine.sync() == ["t"]
     engine.close()
@@ -305,7 +356,10 @@ async def test_the_watcher_rebuilds_tenants_whose_file_changed(tmp_path: Path) -
     )
     assert engine.sync() == ["alice"]
     now = engine.clock.time()
-    due = {t.name: engine.schedule.due_time(t.key) or 0 for t in engine.schedule.timers("alice")}
+    due = {
+        t.name: engine.schedule.due_time(t.key) or 0
+        for t in engine.schedule.timers("alice")
+    }
     # only the changed item searches at once; the other keeps its next run
     assert due["search:tv:demo"] <= now
     assert due["search:bike:demo"] > now + 3000
@@ -338,7 +392,14 @@ async def test_a_tenant_whose_config_is_wrong_is_reported_once_and_others_run(
 
 
 def test_tenant_data_keeps_the_layers_apart() -> None:
-    layers = TenantData({"item": {"bike": {"search_phrases": "bike"}}, "user": {"email": "a"}})
-    data: Dict[str, Any] = tenant_config_data({"item": {"tv": {"search_phrases": "tv"}}}, layers)
+    layers = TenantData(
+        {"item": {"bike": {"search_phrases": "bike"}}, "user": {"email": "a"}}
+    )
+    data: Dict[str, Any] = tenant_config_data(
+        {"item": {"tv": {"search_phrases": "tv"}}}, layers
+    )
     assert sorted(data["item"]) == ["bike", "tv"] and data["user"] == {"email": "a"}
-    assert layers.data == {"item": {"bike": {"search_phrases": "bike"}}, "user": {"email": "a"}}
+    assert layers.data == {
+        "item": {"bike": {"search_phrases": "bike"}},
+        "user": {"email": "a"},
+    }

@@ -89,7 +89,9 @@ def option_names(cls: type) -> FrozenSet[str]:
 
 @lru_cache(maxsize=None)
 def _option_names(cls: Any) -> FrozenSet[str]:
-    return frozenset(f.name for f in fields(cls) if f.name not in ("name", "monitor_config"))
+    return frozenset(
+        f.name for f in fields(cls) if f.name not in ("name", "monitor_config")
+    )
 
 
 @lru_cache(maxsize=None)
@@ -114,7 +116,10 @@ def is_location(value: Any) -> bool:
     return (
         isinstance(value, dict)
         and bool(value)
-        and all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in value.items())
+        and all(
+            isinstance(k, str) and isinstance(v, str) and v.strip()
+            for k, v in value.items()
+        )
     )
 
 
@@ -192,7 +197,9 @@ class MarketItemCommonConfig(BaseConfig):
         if not isinstance(self.exclude_sellers, list) or not all(
             isinstance(x, str) for x in self.exclude_sellers
         ):
-            raise ValueError(f"Item {hilight(self.name)} exclude_sellers must be a list.")
+            raise ValueError(
+                f"Item {hilight(self.name)} exclude_sellers must be a list."
+            )
 
     def handle_max_search_interval(self: "MarketItemCommonConfig") -> None:
         if self.max_search_interval is None:
@@ -205,7 +212,10 @@ class MarketItemCommonConfig(BaseConfig):
                 raise ValueError(
                     f"Marketplace {self.name} max_search_interval {self.max_search_interval} is not recognized."
                 ) from e
-        if not isinstance(self.max_search_interval, int) or self.max_search_interval < 1:
+        if (
+            not isinstance(self.max_search_interval, int)
+            or self.max_search_interval < 1
+        ):
             raise ValueError(
                 f"Item {hilight(self.name)} max_search_interval must be at least 1 second."
             )
@@ -240,7 +250,11 @@ class MarketItemCommonConfig(BaseConfig):
         """
         if self.search_city is None:
             return
-        entries = self.search_city if isinstance(self.search_city, list) else [self.search_city]
+        entries = (
+            self.search_city
+            if isinstance(self.search_city, list)
+            else [self.search_city]
+        )
         # a code written as a number (a ZIP code, or a numeric location code) is its text
         entries = [_as_text(x) for x in entries]
         # an empty list is allowed: an item's falls back to its marketplace's
@@ -427,9 +441,13 @@ class MarketItemCommonConfig(BaseConfig):
             if (
                 val.count(":") not in (1, 2)
                 or val.count("*") == 3
-                or not all(x == "*" or (x.isdigit() and len(x) == 2) for x in val.split(":"))
+                or not all(
+                    x == "*" or (x.isdigit() and len(x) == 2) for x in val.split(":")
+                )
             ):
-                raise ValueError(f"Item {hilight(self.name)} start_at {val} is not recognized.")
+                raise ValueError(
+                    f"Item {hilight(self.name)} start_at {val} is not recognized."
+                )
             #
             acceptable = False
             for pattern in ["%H:%M:%S", "%H:%M", "*:%M:%S", "*:%M", "*:*:%S"]:
@@ -440,7 +458,9 @@ class MarketItemCommonConfig(BaseConfig):
                 except ValueError:
                     pass
             if not acceptable:
-                raise ValueError(f"Item {hilight(self.name)} start_at {val} is not recognized.")
+                raise ValueError(
+                    f"Item {hilight(self.name)} start_at {val} is not recognized."
+                )
 
     def handle_rating(self: "MarketItemCommonConfig") -> None:
         if self.rating is None:
@@ -457,7 +477,9 @@ class MarketItemCommonConfig(BaseConfig):
         if self.prompt is None:
             return
         if not isinstance(self.prompt, str):
-            raise ValueError(f"Item {hilight(self.name)} requires a string prompt, if specified.")
+            raise ValueError(
+                f"Item {hilight(self.name)} requires a string prompt, if specified."
+            )
 
     def handle_extra_prompt(self: "MarketItemCommonConfig") -> None:
         if self.extra_prompt is None:
@@ -479,7 +501,11 @@ class MarketItemCommonConfig(BaseConfig):
         value = self.seller_min_rating
         if value is None:
             return
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 5:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not 0 <= value <= 5
+        ):
             raise ValueError(
                 f"Item {hilight(self.name)} seller_min_rating must be a number from 0 to 5."
             )
@@ -494,7 +520,9 @@ class MarketItemCommonConfig(BaseConfig):
         if not isinstance(self.seller_locations, list) or not all(
             isinstance(x, str) for x in self.seller_locations
         ):
-            raise ValueError(f"Item {hilight(self.name)} seller_locations must be a list.")
+            raise ValueError(
+                f"Item {hilight(self.name)} seller_locations must be a list."
+            )
 
 
 @dataclass
@@ -510,7 +538,9 @@ class MarketplaceConfig(MarketItemCommonConfig):
         if self.market_type is None:
             return
         if not isinstance(self.market_type, str):
-            raise ValueError(f"Marketplace {hilight(self.market_type)} market must be a string.")
+            raise ValueError(
+                f"Marketplace {hilight(self.market_type)} market must be a string."
+            )
 
 
 @dataclass
@@ -535,7 +565,9 @@ class ItemConfig(MarketItemCommonConfig):
         if not isinstance(self.search_phrases, list) or not all(
             isinstance(x, str) for x in self.search_phrases
         ):
-            raise ValueError(f"Item {hilight(self.name)} search_phrases must be a list.")
+            raise ValueError(
+                f"Item {hilight(self.name)} search_phrases must be a list."
+            )
         if len(self.search_phrases) == 0:
             raise ValueError(f"Item {hilight(self.name)} search_phrases list is empty.")
 
@@ -549,7 +581,9 @@ class ItemConfig(MarketItemCommonConfig):
         if not isinstance(self.antikeywords, list) or not all(
             isinstance(x, str) for x in self.antikeywords
         ):
-            raise ValueError(f"Item {hilight(self.name)} antikeywords must be a list of strings.")
+            raise ValueError(
+                f"Item {hilight(self.name)} antikeywords must be a list of strings."
+            )
 
     def handle_keywords(self: "ItemConfig") -> None:
         if self.keywords is None:
@@ -573,7 +607,9 @@ class ItemConfig(MarketItemCommonConfig):
         if not isinstance(self.title_keywords, list) or not all(
             isinstance(x, str) for x in self.title_keywords
         ):
-            raise ValueError(f"Item {hilight(self.name)} title_keywords must be a list.")
+            raise ValueError(
+                f"Item {hilight(self.name)} title_keywords must be a list."
+            )
 
     def handle_description(self: "ItemConfig") -> None:
         if self.description is None:
@@ -718,7 +754,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
     strict_locations: ClassVar[bool] = False
 
     @classmethod
-    def find_location(cls: Type["Marketplace"], place: str) -> "List[Dict[str, Any]] | None":
+    def find_location(
+        cls: Type["Marketplace"], place: str
+    ) -> "List[Dict[str, Any]] | None":
         """Places matching what the user typed, best first.
 
         Each is a dict with ``place`` (a readable name), ``detail`` and ``search_city``; None
@@ -766,11 +804,15 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
 
     @classmethod
     def get_config(cls: Type["Marketplace"], **kwargs: Any) -> TMarketplaceConfig:
-        raise NotImplementedError("get_config method must be implemented by subclasses.")
+        raise NotImplementedError(
+            "get_config method must be implemented by subclasses."
+        )
 
     @classmethod
     def get_item_config(cls: Type["Marketplace"], **kwargs: Any) -> TItemConfig:
-        raise NotImplementedError("get_config method must be implemented by subclasses.")
+        raise NotImplementedError(
+            "get_config method must be implemented by subclasses."
+        )
 
     def configure(self: "Marketplace", config: TMarketplaceConfig) -> None:
         self.config = config
@@ -797,13 +839,17 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
         title: str | None = None,
     ) -> Tuple[Listing, bool]:
         """A listing's details, and whether they came from the cache."""
-        raise NotImplementedError("get_listing_details must be implemented by subclasses.")
+        raise NotImplementedError(
+            "get_listing_details must be implemented by subclasses."
+        )
 
     def read_seller_profile(
         self: "Marketplace", seller_id: str, item_config: TItemConfig | None = None
     ) -> Seller:
         """What the seller's profile shows (counted as a listing query of ``item_config``)."""
-        raise NotImplementedError("read_seller_profile must be implemented by subclasses.")
+        raise NotImplementedError(
+            "read_seller_profile must be implemented by subclasses."
+        )
 
     @classmethod
     def listing_url(cls: Type["Marketplace"], listing_id: str) -> str:
@@ -836,15 +882,21 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
         if not listing.seller_id:
             return False
         opened = False
-        seller = Seller.from_cache(listing.seller_id, self.store) or Seller(id=listing.seller_id)
-        seller.update(Seller(**(listing.seller_info.get("seller") or {"id": listing.seller_id})))
+        seller = Seller.from_cache(listing.seller_id, self.store) or Seller(
+            id=listing.seller_id
+        )
+        seller.update(
+            Seller(**(listing.seller_info.get("seller") or {"id": listing.seller_id}))
+        )
         if refresh or seller.needs_profile():
             try:
                 opened = True
                 profile = self.read_seller_profile(seller.id, item_config)
                 seller.update(profile)
                 seller.profile_checked = True
-                seller.checked_at = self.store.now() if self.store is not None else time.time()
+                seller.checked_at = (
+                    self.store.now() if self.store is not None else time.time()
+                )
                 time.sleep(self.profile_page_delay)
             except KeyboardInterrupt:
                 raise
@@ -886,7 +938,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
 
         # title_keywords need only the title, so they also apply before the listing is opened
         title_keywords = item_config.title_keywords
-        if title_keywords and not is_substring(title_keywords, item.title, logger=self.logger):
+        if title_keywords and not is_substring(
+            title_keywords, item.title, logger=self.logger
+        ):
             if self.logger:
                 self.logger.info(
                     f"""{hilight("[Skip]", "fail")} Exclude {hilight(item.title)} {hilight("without required title keywords", "fail")}."""
@@ -899,7 +953,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
             description_available
             and keywords
             and not (
-                is_substring(keywords, item.title + "  " + item.description, logger=self.logger)
+                is_substring(
+                    keywords, item.title + "  " + item.description, logger=self.logger
+                )
             )
         ):
             if self.logger:
@@ -909,7 +965,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
             return f"missing required keywords: {', '.join(keywords)}"
 
         # get locations from either marketplace config or item config
-        allowed_locations = resolve_option("seller_locations", item_config, self.config) or []
+        allowed_locations = (
+            resolve_option("seller_locations", item_config, self.config) or []
+        )
         if allowed_locations and not is_substring(
             allowed_locations, item.location, logger=self.logger
         ):
@@ -920,7 +978,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
             return f"out of area: {item.location}"
 
         # get exclude_sellers from both item_config or config
-        exclude_sellers = resolve_option("exclude_sellers", item_config, self.config) or []
+        exclude_sellers = (
+            resolve_option("exclude_sellers", item_config, self.config) or []
+        )
         if (
             item.seller
             and exclude_sellers
@@ -951,7 +1011,9 @@ class Marketplace(Provider, Generic[TMarketplaceConfig, TItemConfig]):
         return None
 
     def check_status(
-        self: "Marketplace", records: List["EvaluationRecord"], as_of: float | None = None
+        self: "Marketplace",
+        records: List["EvaluationRecord"],
+        as_of: float | None = None,
     ) -> int:
         """Open the pages of these listings to update their status; the number read.
 

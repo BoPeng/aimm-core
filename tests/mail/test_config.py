@@ -76,8 +76,14 @@ def test_values_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         ({"email": ["me@example.com", 3]}, "email must be an email address"),
         ({"smtp_port": 0}, "smtp_port must be a port number"),
         ({"smtp_port": "smtp"}, "smtp_port must be a port number"),
-        ({"smtp_username": ""}, "A non-empty value is required for option smtp_username."),
-        ({"smtp_password": "  "}, "A non-empty value is required for option smtp_password."),
+        (
+            {"smtp_username": ""},
+            "A non-empty value is required for option smtp_username.",
+        ),
+        (
+            {"smtp_password": "  "},
+            "A non-empty value is required for option smtp_password.",
+        ),
         ({"colour": "red"}, "has no option colour"),
     ],
 )
@@ -106,7 +112,9 @@ email = ["me@example.com", "you@example.com"]
     channels = {c.name: c.config for c in config.user.channels()}
     assert set(channels) == {"email.mail", "email.other"}
     mail, other = channels["email.mail"], channels["email.other"]
-    assert isinstance(mail, EmailNotificationConfig) and isinstance(other, EmailNotificationConfig)
+    assert isinstance(mail, EmailNotificationConfig) and isinstance(
+        other, EmailNotificationConfig
+    )
     assert mail.email == ["me@example.com", "you@example.com"]
     assert (mail.smtp_server, mail.smtp_password) == ("smtp.example.com", PASSWORD)
     assert other.email == ["other@example.com"]
@@ -143,5 +151,7 @@ def test_the_guidance() -> None:
         assert {"email", "smtp_server", "smtp_password", "smtp_username"} <= set(help_)
         schema = cls.form_schema()
         assert all({"key", "label", "type"} <= set(f) for f in schema)
-        assert next(f for f in schema if f["key"] == "smtp_password")["type"] == "password"
+        assert (
+            next(f for f in schema if f["key"] == "smtp_password")["type"] == "password"
+        )
     assert EmailNotificationConfig.full_digest_where == " in the email digest"

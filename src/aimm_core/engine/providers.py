@@ -62,7 +62,9 @@ class Handle:
         with self.lock:
             return fn(*args, **kwargs)
 
-    async def call(self: "Handle", fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
+    async def call(
+        self: "Handle", fn: Callable[..., T], *args: Any, **kwargs: Any
+    ) -> T:
         """Call a method of the instance in a worker thread, under its lock."""
         return await asyncio.to_thread(self.call_sync, fn, *args, **kwargs)
 
@@ -105,13 +107,17 @@ class ProviderPool:
                 handle = Handle(
                     key,
                     instance,
-                    lock=None if getattr(cls, "thread_safe", False) else threading.Lock(),
+                    lock=(
+                        None if getattr(cls, "thread_safe", False) else threading.Lock()
+                    ),
                 )
                 self._handles[key] = handle
             handle.users.add(tenant)
             return handle
 
-    def release(self: "ProviderPool", tenant: str, keep: Set[str] | None = None) -> None:
+    def release(
+        self: "ProviderPool", tenant: str, keep: Set[str] | None = None
+    ) -> None:
         """A tenant no longer uses its instances, but those in ``keep``.
 
         An instance no tenant uses is stopped.

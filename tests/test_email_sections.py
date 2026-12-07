@@ -42,7 +42,9 @@ class DemoMail(NotificationConfig):
     mail_host: str | None = notification_field(CHANNEL)
     mail_to: str | None = notification_field(RECIPIENT)
 
-    def send_message(self: "DemoMail", title: str, message: str, logger: Any = None) -> bool:
+    def send_message(
+        self: "DemoMail", title: str, message: str, logger: Any = None
+    ) -> bool:
         return True
 
 
@@ -98,7 +100,8 @@ def test_any_server_needs_no_plugin(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "package"), [("gmail", "aimm-email"), ("unitysvc", "aimm-unitysvc")]
+    ("name", "package"),
+    [("gmail", "aimm-email"), ("sohu", "aimm-email"), ("unitysvc", "aimm-unitysvc")],
 )
 def test_a_known_provider_that_is_missing_is_not_taken_for_a_server(
     tmp_path: Path, name: str, package: str

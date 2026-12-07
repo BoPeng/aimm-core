@@ -42,18 +42,22 @@ def test_a_section_takes_the_value_of_its_type(
     tmp_path: Path, value: str, expected: List[str]
 ) -> None:
     config = _config(
-        tmp_path, DEMO + f"search_city = {value}\n" + '[item.bike]\nsearch_phrases = "bike"\n'
+        tmp_path,
+        DEMO + f"search_city = {value}\n" + '[item.bike]\nsearch_phrases = "bike"\n',
     )
     market = config.marketplace["demo"]
     assert market.search_city == expected
-    assert market.city_name == [c.capitalize() for c in expected]  # named by its own value
+    assert market.city_name == [
+        c.capitalize() for c in expected
+    ]  # named by its own value
 
 
 def test_a_table_without_the_sections_type_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="has no value for demo marketplaces"):
         _config(
             tmp_path,
-            DEMO + 'search_city = { other = "77096" }\n[item.bike]\nsearch_phrases = "b"\n',
+            DEMO
+            + 'search_city = { other = "77096" }\n[item.bike]\nsearch_phrases = "b"\n',
         )
 
 
@@ -68,7 +72,8 @@ def test_a_tables_value_is_checked_in_the_marketplaces_format(
     with pytest.raises(ValueError, match="'Houston' has incorrect format"):
         _config(
             tmp_path,
-            DEMO + 'search_city = { demo = "Houston" }\n[item.bike]\nsearch_phrases = "b"\n',
+            DEMO
+            + 'search_city = { demo = "Houston" }\n[item.bike]\nsearch_phrases = "b"\n',
         )
 
 
@@ -82,16 +87,23 @@ radius = 50
 def test_a_region_lists_its_cities_by_type(tmp_path: Path, regions: None) -> None:
     config = _config(
         tmp_path,
-        REGION + DEMO + 'search_region = "texas"\n[item.bike]\nsearch_phrases = "bike"\n',
+        REGION
+        + DEMO
+        + 'search_region = "texas"\n[item.bike]\nsearch_phrases = "bike"\n',
     )
     market = config.marketplace["demo"]
     assert market.search_city == ["houston", "dallas"]
     assert market.city_name == ["Houston", "Dallas"]
     assert market.radius == [50, 50]
-    assert config.region["texas"].search_city[0] == {"demo": "houston", "other": "77002"}
+    assert config.region["texas"].search_city[0] == {
+        "demo": "houston",
+        "other": "77002",
+    }
 
 
-def test_a_region_without_the_sections_type_is_an_error(tmp_path: Path, regions: None) -> None:
+def test_a_region_without_the_sections_type_is_an_error(
+    tmp_path: Path, regions: None
+) -> None:
     with pytest.raises(ValueError, match=r"Region .*texas.* has no demo value"):
         _config(
             tmp_path,
@@ -114,11 +126,15 @@ def test_a_regions_value_is_checked_in_the_marketplaces_format(
     ):
         _config(
             tmp_path,
-            REGION + DEMO + 'search_region = "texas"\n[item.bike]\nsearch_phrases = "bike"\n',
+            REGION
+            + DEMO
+            + 'search_region = "texas"\n[item.bike]\nsearch_phrases = "bike"\n',
         )
 
 
-def test_a_region_without_currency_still_has_its_cities(tmp_path: Path, regions: None) -> None:
+def test_a_region_without_currency_still_has_its_cities(
+    tmp_path: Path, regions: None
+) -> None:
     """A region without currency has none for each place, not no place at all."""
     config = _config(
         tmp_path,
@@ -173,7 +189,9 @@ def other_type(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(supported_marketplaces, "other", OtherMarketplace)  # type: ignore[arg-type]
 
 
-def test_an_item_of_two_types_sets_a_place_for_each(tmp_path: Path, other_type: None) -> None:
+def test_an_item_of_two_types_sets_a_place_for_each(
+    tmp_path: Path, other_type: None
+) -> None:
     config = _config(
         tmp_path,
         DEMO
@@ -188,7 +206,9 @@ def test_an_item_of_two_types_sets_a_place_for_each(tmp_path: Path, other_type: 
 
 
 def test_an_item_of_two_sections_of_one_type_still_cannot(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="sets search_city but is searched in marketplaces"):
+    with pytest.raises(
+        ValueError, match="sets search_city but is searched in marketplaces"
+    ):
         _config(
             tmp_path,
             DEMO

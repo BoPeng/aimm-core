@@ -26,7 +26,12 @@ else:
     import tomli as tomllib
 
 from .ai import AIConfig, ai_section
-from .channels import channel_sections, email_section, notification_section, user_channels
+from .channels import (
+    channel_sections,
+    email_section,
+    notification_section,
+    user_channels,
+)
 from .marketplaces import (
     item_marketplaces,
     marketplace_class,
@@ -94,7 +99,9 @@ def section_owners() -> Dict[str, List[Type[Provider]]]:
 
 def _load_toml(path: Path, logger: Logger | None = None) -> Dict[str, Any]:
     if logger:
-        logger.debug(f"""{hilight("[Monitor]", "succ")} config file {hilight(str(path))}""")
+        logger.debug(
+            f"""{hilight("[Monitor]", "succ")} config file {hilight(str(path))}"""
+        )
     try:
         with open(path, "rb") as f:
             return tomllib.load(f)
@@ -157,7 +164,9 @@ class Config:
     # the top-level tables plugins own, as in the files: {table: value}
     owned: Dict[str, Any]
 
-    def __init__(self: "Config", config_files: List[Path], logger: Logger | None = None) -> None:
+    def __init__(
+        self: "Config", config_files: List[Path], logger: Logger | None = None
+    ) -> None:
         """The config of the user's files, read in order (later files win)."""
         system, user = load_config_dicts(config_files, logger)
         self._load(system, user, logger)
@@ -176,7 +185,10 @@ class Config:
         not changed.
         """
         return cls.from_dicts(
-            load_system_config(logger), copy.deepcopy(dict(data)), logger, partial=partial
+            load_system_config(logger),
+            copy.deepcopy(dict(data)),
+            logger,
+            partial=partial,
         )
 
     @classmethod
@@ -240,7 +252,9 @@ class Config:
         """Every kind of section is aimm's own or owned by a plugin, and has tables."""
         for required_section in [] if partial else REQUIRED_SECTIONS:
             if required_section not in config:
-                raise ValueError(f"Config file does not contain a {required_section} section.")
+                raise ValueError(
+                    f"Config file does not contain a {required_section} section."
+                )
 
         owners = section_owners()
         for key, value in config.items():
@@ -265,12 +279,16 @@ class Config:
                 continue
             for name, section in value.items():
                 if not isinstance(section, dict):
-                    raise ValueError(f"{key}.{name} must be a section of options (a table).")
+                    raise ValueError(
+                        f"{key}.{name} must be a section of options (a table)."
+                    )
 
     def get_owned_config(self: "Config", config: Dict[str, Any]) -> None:
         """The tables plugins own, as in the files, each checked by its owners."""
         owners = section_owners()
-        self.owned = {name: copy.deepcopy(config[name]) for name in owners if name in config}
+        self.owned = {
+            name: copy.deepcopy(config[name]) for name in owners if name in config
+        }
         checked = set()
         for name, value in self.owned.items():
             for cls in owners[name]:
@@ -316,7 +334,9 @@ class Config:
 
     def get_notification_config(self: "Config", config: Dict[str, Any]) -> None:
         self.notification = {
-            key: notification_section(key, self.with_defaults("notification", key, value))
+            key: notification_section(
+                key, self.with_defaults("notification", key, value)
+            )
             for key, value in config.get("notification", {}).items()
         }
 
@@ -332,17 +352,26 @@ class Config:
             market_type = marketplace_type(marketplace_name, values)
             if market_type not in supported_marketplaces:
                 raise ValueError(
-                    supported_marketplaces.unknown_message(marketplace_name, market_type)
+                    supported_marketplaces.unknown_message(
+                        marketplace_name, market_type
+                    )
                 )
             market_class = supported_marketplaces[market_type]
-            marketplace_config = self.with_defaults("marketplace", marketplace_name, values)
-            unsupported = sorted(set(marketplace_config) - option_names(market_class.config_class))
+            marketplace_config = self.with_defaults(
+                "marketplace", marketplace_name, values
+            )
+            unsupported = sorted(
+                set(marketplace_config) - option_names(market_class.config_class)
+            )
             if unsupported:
                 raise ValueError(
                     f"Marketplace {hilight(marketplace_name)} sets {', '.join(unsupported)}, which "
                     f"{market_type} marketplaces do not have."
                 )
-            if "search_region" in marketplace_config and not market_class.supports_regions:
+            if (
+                "search_region" in marketplace_config
+                and not market_class.supports_regions
+            ):
                 raise ValueError(
                     f"Marketplace {hilight(marketplace_name)} sets search_region, but "
                     f"{market_type} marketplaces cannot use [region.*] sections."
@@ -433,7 +462,10 @@ class Config:
         markets: Dict[str, Any] = config.get("marketplace", {})
         for item_name, item_config in config.get("item", {}).items():
             targets = item_marketplaces(item_name, item_config, markets)
-            classes = {m: supported_marketplaces[marketplace_type(m, markets[m])] for m in targets}
+            classes = {
+                m: supported_marketplaces[marketplace_type(m, markets[m])]
+                for m in targets
+            }
             types = [c.market_type for c in classes.values()]
             # a location of its own is fine in sections of different types, each of which takes
             # its value (search_city tables), but not in two of one type: the same place twice
@@ -493,7 +525,11 @@ class Config:
 
     def item_configs(self: "Config") -> List[ItemConfig]:
         """Every item's config for every marketplace it is searched in."""
-        return [config for targets in self.item_targets.values() for config in targets.values()]
+        return [
+            config
+            for targets in self.item_targets.values()
+            for config in targets.values()
+        ]
 
     def expand_regions(self: "Config") -> None:
         """Sections that set search_region search the places of their regions.
@@ -523,7 +559,8 @@ class Config:
                     region_config.radius or [],
                     # a region without currency has none for each place: an empty list would
                     # make zip() yield no place at all
-                    region_config.currency or [cast(Any, None)] * len(region_config.search_city),
+                    region_config.currency
+                    or [cast(Any, None)] * len(region_config.search_city),
                     strict=True,
                 ):
                     # this section's value of the place (a region may list them by type)

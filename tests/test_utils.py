@@ -38,8 +38,16 @@ from aimm_core.utils import convert_to_seconds, is_substring
         ("DJI AND (Drone AND from)", "drone DJI from somewhere else", True),
         ("DJI AND (Drone AND something)", "drone DJI from somewhere else", False),
         ("DJI AND (Drone OR (camera AND bad))", "drone DJI from somewhere else", True),
-        ("DJI AND (Drone OR (camera AND bad))", " DJI camera from somewhere else", False),
-        ("DJI AND (Drone OR (camera AND bad))", " bad DJI camera from somewhere else", True),
+        (
+            "DJI AND (Drone OR (camera AND bad))",
+            " DJI camera from somewhere else",
+            False,
+        ),
+        (
+            "DJI AND (Drone OR (camera AND bad))",
+            " bad DJI camera from somewhere else",
+            True,
+        ),
     ],
 )
 def test_is_substring(var1: List[str] | str, var2: str, res: bool) -> None:
@@ -101,11 +109,15 @@ def test_an_unset_environment_variable_leaves_the_value_unset(
 ) -> None:
     monkeypatch.delenv("AIMM_TEST_UNSET", raising=False)
     with pytest.warns(UserWarning, match="AIMM_TEST_UNSET is not set"):
-        config = utils.MonitorConfig(name="monitor", proxy_username="${AIMM_TEST_UNSET}")
+        config = utils.MonitorConfig(
+            name="monitor", proxy_username="${AIMM_TEST_UNSET}"
+        )
     assert config.proxy_username is None
 
 
-def test_request_is_neither_expanded_nor_hashed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_request_is_neither_expanded_nor_hashed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("AIMM_TEST_VAR", "expanded")
     config = utils.BaseConfig(name="x", request="${AIMM_TEST_VAR}")
     assert config.request == "${AIMM_TEST_VAR}"
@@ -168,11 +180,19 @@ def test_counters_add_up_by_item_and_by_minute(tenant_store: Any) -> None:
     counter.increment(utils.CounterItem.SEARCH_PERFORMED, "bike")
     counter.increment(utils.CounterItem.SEARCH_PERFORMED, "bike", by=2)
     counter.increment(utils.CounterItem.LISTING_EXAMINED, "bike")
-    assert aimm_cache.get((utils.CacheType.COUNTERS.value, "Search performed", "bike")) == 3
+    assert (
+        aimm_cache.get((utils.CacheType.COUNTERS.value, "Search performed", "bike"))
+        == 3
+    )
     # only the counters of the daily digest are kept per minute
     assert counter.since(start - 60) == {"bike": {"Search performed": 3}}
     assert counter.since(start + 120) == {}
-    assert aimm_cache.get((utils.CacheType.COUNTERS.value, "Total listing examined", "bike")) == 1
+    assert (
+        aimm_cache.get(
+            (utils.CacheType.COUNTERS.value, "Total listing examined", "bike")
+        )
+        == 1
+    )
 
 
 # ------------------------------------------------------------------ images

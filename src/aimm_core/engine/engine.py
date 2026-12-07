@@ -178,7 +178,9 @@ class Engine:
         configs = [storage_section(name, values) for name, values in sections.items()]
         configs = [c for c in configs if c.enabled is not False]
         if len(configs) > 1:
-            raise ValueError("The base config has several storage sections: the engine uses one.")
+            raise ValueError(
+                "The base config has several storage sections: the engine uses one."
+            )
         config = configs[0] if configs else environment_storage(self.logger)
         defaults = dict(self.options.store_defaults)
         path = getattr(config, "path", None)
@@ -254,7 +256,9 @@ class Engine:
         for event in self._events.values():
             event.set()
         if self._workers:
-            _, pending = await asyncio.wait(self._workers, timeout=self.options.stop_timeout)
+            _, pending = await asyncio.wait(
+                self._workers, timeout=self.options.stop_timeout
+            )
             for task in pending:
                 task.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
@@ -314,7 +318,9 @@ class Engine:
         for name in [n for n in self.tenants if n not in snapshot.tenants]:
             self.remove_tenant(name)
             changed.append(name)
-        for name in [n for n in self.errors if n != "base" and n not in snapshot.tenants]:
+        for name in [
+            n for n in self.errors if n != "base" and n not in snapshot.tenants
+        ]:
             del self.errors[name]
         return changed
 
@@ -322,7 +328,11 @@ class Engine:
         if self.errors.get(name, ("", ""))[0] == version:
             return
         self.errors[name] = (version, error)
-        what = "The base config" if name == "base" else f"The config of tenant {hilight(name)}"
+        what = (
+            "The base config"
+            if name == "base"
+            else f"The config of tenant {hilight(name)}"
+        )
         self.logger.error(
             f"""{hilight("[Config]", "fail")} {what} is not valid:\n\n{hilight(error, "fail")}\n\nPlease fix it; aimm reads it again as soon as it changes."""
         )
@@ -375,7 +385,11 @@ class Engine:
                 # decisions made under the old config are made again (pipeline.reconsider)
                 scope.state_set(f"changed/{timer.payload['item']}", now)
             scope.state_set(f"timer/{timer.name}", timer.config_hash)
-            due = now if timer.kind in ("search", "digest", "clean") else timer.next_run(now)
+            due = (
+                now
+                if timer.kind in ("search", "digest", "clean")
+                else timer.next_run(now)
+            )
             self.store.schedule_set(timer.tenant, timer.name, due)
         if timer.key in self.schedule.held:
             self.schedule.hold(timer)
@@ -390,7 +404,9 @@ class Engine:
         self.schedule.remove(name)
         self.store.queue_purge(name)
         self.pool.release(name)
-        self.logger.info(f"""{hilight("[Engine]", "info")} Removed tenant {hilight(name)}.""")
+        self.logger.info(
+            f"""{hilight("[Engine]", "info")} Removed tenant {hilight(name)}."""
+        )
 
     # --- timers -------------------------------------------------------------------------------
 
@@ -464,14 +480,23 @@ class Engine:
         if tenant.marketplaces:
             interval = self.options.status_interval
             timers.append(
-                Timer(tenant.name, "status", "status", {}, lambda now: now + interval, "status")
+                Timer(
+                    tenant.name,
+                    "status",
+                    "status",
+                    {},
+                    lambda now: now + interval,
+                    "status",
+                )
             )
         return timers
 
     def _add_engine_timers(self: "Engine") -> None:
         interval = self.options.clean_interval
         timer = Timer(SHARED, "clean", "clean", {}, lambda now: now + interval, "clean")
-        self._add_timer(timer, self.store.state_get(SHARED, "timer/clean"), self.clock.time())
+        self._add_timer(
+            timer, self.store.state_get(SHARED, "timer/clean"), self.clock.time()
+        )
 
     def tick(self: "Engine", now: float | None = None) -> List[Timer]:
         """Fire the timers that are due; the timers fired."""
@@ -517,7 +542,9 @@ class Engine:
         quota = self.quota_of(handle) if handle is not None else None
         if quota is None:
             return
-        market_type = str(tenant.config.marketplace[timer.payload["marketplace"]].market_type)
+        market_type = str(
+            tenant.config.marketplace[timer.payload["marketplace"]].market_type
+        )
         if not self.quotas.exhausted(quota, market_type, now):
             return
         window = int(now // quota.period)
@@ -530,7 +557,10 @@ class Engine:
         )
 
     def search_now(
-        self: "Engine", tenant: str, item: str | None = None, marketplace: str | None = None
+        self: "Engine",
+        tenant: str,
+        item: str | None = None,
+        marketplace: str | None = None,
     ) -> List[str]:
         """Run a tenant's searches (of an item, in a marketplace) now; the timers fired."""
         now = self.clock.time()
@@ -588,7 +618,9 @@ class Engine:
         name = tenant if isinstance(tenant, str) else tenant.name
         if name != SHARED and name not in self.tenants:
             return None  # removed while one of its jobs was being done
-        entry_id = self.store.enqueue(stage, name, payload, key=key, run=run, delay=delay)
+        entry_id = self.store.enqueue(
+            stage, name, payload, key=key, run=run, delay=delay
+        )
         event = self._events.get(stage)
         if event is not None:
             event.set()
@@ -605,7 +637,8 @@ class Engine:
         tenants = [
             t
             for t in self.store.queue_tenants(stage)
-            if t == SHARED or (t in self.tenants and not self.tenants[t].control.is_paused())
+            if t == SHARED
+            or (t in self.tenants and not self.tenants[t].control.is_paused())
         ]
         if not tenants:
             return None
@@ -712,11 +745,15 @@ class Engine:
 
         def due() -> bool:
             when = self.schedule.next_due()
-            return when is not None and when <= self.clock.time() and not self.is_paused()
+            return (
+                when is not None and when <= self.clock.time() and not self.is_paused()
+            )
 
         while due() or self.store.queue_count() or self._busy:
             if loop.time() > deadline:
-                left = [(e.queue, e.tenant, e.state) for e in self.store.queue_entries()]
+                left = [
+                    (e.queue, e.tenant, e.state) for e in self.store.queue_entries()
+                ]
                 raise TimeoutError(f"The engine did not finish its jobs: {left}")
             await asyncio.sleep(0.005)
 

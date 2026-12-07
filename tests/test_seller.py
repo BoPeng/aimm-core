@@ -14,7 +14,12 @@ from aimm_core.listing import Listing
 from aimm_core.seller import seller_from_info, seller_status, seller_warnings
 from aimm_core.store import StoreScope
 from aimm_core.testing import MemoryStore
-from tests.conftest import DemoItemConfig, DemoMarketplace, DemoMarketplaceConfig, demo_listing
+from tests.conftest import (
+    DemoItemConfig,
+    DemoMarketplace,
+    DemoMarketplaceConfig,
+    demo_listing,
+)
 
 
 @dataclass
@@ -69,7 +74,9 @@ def test_warning_signs(seller: Seller, expected: list) -> None:
 
 
 def test_thresholds_can_be_changed_or_disabled() -> None:
-    seller = Seller(id="1", joined_year=2025, rating=3.5, rating_count=5, active_listings=12)
+    seller = Seller(
+        id="1", joined_year=2025, rating=3.5, rating_count=5, active_listings=12
+    )
     assert seller_warnings(seller, year=2026) == [
         "new account (joined Demo in 2025)",
         "low rating (3.5 out of 5 from 5)",
@@ -100,16 +107,21 @@ def test_the_summary_for_the_ai_and_the_buyer() -> None:
         "badges: Confirmed phone"
     )
     assert seller.summary().endswith('. Recent reviews: "Great seller."')
-    assert Seller(id="2", joined_year=2025).summary() == "joined Demo in 2025, no ratings"
+    assert (
+        Seller(id="2", joined_year=2025).summary() == "joined Demo in 2025, no ratings"
+    )
     # without a platform
-    assert seller_module.Seller(id="3", joined_year=2020).summary() == "joined in 2020, no ratings"
+    assert (
+        seller_module.Seller(id="3", joined_year=2020).summary()
+        == "joined in 2020, no ratings"
+    )
 
 
 def test_sellers_are_cached() -> None:
     local = MemoryStore().shared
-    Seller(id="7", name="Pat", joined_year=2020, profile_checked=True, checked_at=1.0).to_cache(
-        local, now=2.0
-    )
+    Seller(
+        id="7", name="Pat", joined_year=2020, profile_checked=True, checked_at=1.0
+    ).to_cache(local, now=2.0)
     cached = Seller.from_cache("7", local)
     assert cached is not None and cached.joined_year == 2020 and cached.profile_checked
     assert Seller.from_cache("8", local) is None
@@ -148,7 +160,9 @@ def test_writing_a_seller_again_does_not_postpone_the_next_profile_visit() -> No
 
 
 def test_a_later_reading_completes_an_earlier_one() -> None:
-    seller = Seller(id="1", name="Pat", joined_year=2020, active_listings=4, profile_checked=True)
+    seller = Seller(
+        id="1", name="Pat", joined_year=2020, active_listings=4, profile_checked=True
+    )
     seller.update(Seller(id="1", rating=4.9, rating_count=12))
     assert (seller.joined_year, seller.active_listings, seller.rating) == (2020, 4, 4.9)
 
@@ -156,7 +170,9 @@ def test_a_later_reading_completes_an_earlier_one() -> None:
 def test_a_count_of_zero_is_kept() -> None:
     """0 == False in Python: a profile with nothing sold must still say so."""
     seller = Seller(id="1", joined_year=2015)
-    seller.update(Seller(id="1", active_listings=8, sold_listings=0, profile_checked=True))
+    seller.update(
+        Seller(id="1", active_listings=8, sold_listings=0, profile_checked=True)
+    )
     assert seller.sold_listings == 0
     assert seller_warnings(seller, year=2026) == ["8 active listings but none sold"]
 
@@ -219,7 +235,9 @@ def test_seller_min_rating_excludes_low_rated_sellers() -> None:
     assert mp.exclusion_reason(_rated(1.0, 2), item) is None  # too few ratings
     assert mp.exclusion_reason(_listing(), item) is None  # no ratings
     # the item can turn it off
-    assert mp.exclusion_reason(_rated(3.5, 10), _item_config(seller_min_rating=0)) is None
+    assert (
+        mp.exclusion_reason(_rated(3.5, 10), _item_config(seller_min_rating=0)) is None
+    )
 
 
 @pytest.mark.parametrize("value", [6, -1, "four", True])
@@ -244,11 +262,18 @@ def test_an_unread_profile_is_logged() -> None:
 
 def test_seller_information_is_completed_from_the_profile_once() -> None:
     mp = _marketplace()
-    mp.sellers["9"] = Seller(id="9", active_listings=1, profile_checked=True, reviews=["No show."])
+    mp.sellers["9"] = Seller(
+        id="9", active_listings=1, profile_checked=True, reviews=["No show."]
+    )
     listing = _listing(
         seller_id="9",
         seller_info={
-            "seller": {"id": "9", "name": "Sam Roe", "platform": "Demo", "joined_year": 2026}
+            "seller": {
+                "id": "9",
+                "name": "Sam Roe",
+                "platform": "Demo",
+                "joined_year": 2026,
+            }
         },
     )
     assert mp.add_seller_info(listing, _item_config()) is True  # the profile was opened
@@ -263,7 +288,9 @@ def test_seller_information_is_completed_from_the_profile_once() -> None:
         seller_info={"seller": {"id": "9", "platform": "Demo", "joined_year": 2026}},
     )
     assert mp.add_seller_info(again, _item_config()) is False
-    assert mp.calls == ["seller 9"] and again.seller_info["seller"]["active_listings"] == 1
+    assert (
+        mp.calls == ["seller 9"] and again.seller_info["seller"]["active_listings"] == 1
+    )
     # unless asked to read it again
     mp.add_seller_info(again, _item_config(), refresh=True)
     assert mp.calls == ["seller 9", "seller 9"]
@@ -279,7 +306,10 @@ def test_a_month_old_profile_is_read_again(aimm_cache: StoreScope) -> None:
     )
     listing = _listing(seller_id="9", seller_info={"seller": {"id": "9"}})
     mp.add_seller_info(listing, _item_config())
-    assert mp.calls == ["seller 9"] and listing.seller_info["seller"]["active_listings"] == 3
+    assert (
+        mp.calls == ["seller 9"]
+        and listing.seller_info["seller"]["active_listings"] == 3
+    )
     assert listing.seller_info["seller"]["checked_at"] > old
 
 
@@ -292,7 +322,9 @@ def test_a_profile_rating_can_exclude_the_seller() -> None:
         seller_info={"seller": {"id": "9", "platform": "Demo", "joined_year": 2015}},
     )
     item = _item_config()
-    assert mp.exclusion_reason(listing, item) is None  # the listing page showed no rating
+    assert (
+        mp.exclusion_reason(listing, item) is None
+    )  # the listing page showed no rating
     mp.add_seller_info(listing, item)
     assert mp.exclusion_reason(listing, item) == "seller rated 2.5 out of 5"
 
@@ -353,7 +385,9 @@ def test_the_seller_status_always_says_something() -> None:
 
 
 def test_the_seller_stored_on_a_listing() -> None:
-    seller = seller_from_info({"seller": {"id": "9", "joined_year": 2015, "unknown": 1}})
+    seller = seller_from_info(
+        {"seller": {"id": "9", "joined_year": 2015, "unknown": 1}}
+    )
     assert seller is not None and (seller.id, seller.joined_year) == ("9", 2015)
     assert seller_from_info(None) is None
     assert seller_from_info({"seller": {"name": "no id"}}) is None

@@ -34,7 +34,9 @@ search_phrases = "bike"
 @pytest.fixture(autouse=True)
 def quiet(monkeypatch: pytest.MonkeyPatch) -> None:
     """The commands log to the "aimm" logger, without setting up the process's logging."""
-    monkeypatch.setattr(cli, "setup_logging", lambda verbose, log_dir: logging.getLogger("aimm"))
+    monkeypatch.setattr(
+        cli, "setup_logging", lambda verbose, log_dir: logging.getLogger("aimm")
+    )
 
 
 @pytest.fixture
@@ -52,7 +54,10 @@ def pages(monkeypatch: pytest.MonkeyPatch) -> None:
         self: DemoMarketplace, post_url: str, *args: Any, **kwargs: Any
     ) -> Tuple[Listing, bool]:
         listing_id = self.listing_id(post_url)
-        return demo_listing(listing_id, "Carbon bike", description="A carbon bike."), False
+        return (
+            demo_listing(listing_id, "Carbon bike", description="A carbon bike."),
+            False,
+        )
 
     monkeypatch.setattr(DemoMarketplace, "get_listing_details", details)
 
@@ -136,20 +141,27 @@ def test_check_says_what_a_search_would_decide(
     config: Path, pages: None, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO)
-    assert cli.main(["check", "https://demo.example/item/5", "--config", str(config)]) == 0
+    assert (
+        cli.main(["check", "https://demo.example/item/5", "--config", str(config)]) == 0
+    )
     assert "Carbon bike" in caplog.text
     assert "A search would decide: [cyan]notified[/cyan]" in caplog.text
     assert "The user: not notified" in caplog.text
     assert DemoChannel.sent == []
     # asked to, it sends
-    assert cli.main(["check", "5", "--config", str(config), "--notify", "--for", "bike"]) == 0
+    assert (
+        cli.main(["check", "5", "--config", str(config), "--notify", "--for", "bike"])
+        == 0
+    )
     assert DemoChannel.sent_to == [("me", "Found 1 new bike from demo")]
 
 
 def test_check_needs_a_listing_of_the_items_marketplaces(
     config: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    assert cli.main(["check", "https://elsewhere.example/1", "--config", str(config)]) == 1
+    assert (
+        cli.main(["check", "https://elsewhere.example/1", "--config", str(config)]) == 1
+    )
     assert "is not a listing" in caplog.text
     config.write_text(CONFIG + '[item.tv]\nsearch_phrases = "tv"\n', encoding="utf-8")
     assert cli.main(["check", "5", "--config", str(config)]) == 1

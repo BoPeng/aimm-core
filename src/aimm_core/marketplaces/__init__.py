@@ -77,7 +77,11 @@ def item_marketplaces(
     if value is None or value == "":
         return list(marketplaces)
     names = [value] if isinstance(value, str) else value
-    if not isinstance(names, list) or not names or not all(isinstance(x, str) for x in names):
+    if (
+        not isinstance(names, list)
+        or not names
+        or not all(isinstance(x, str) for x in names)
+    ):
         raise ValueError(
             f"Item {hilight(name)} marketplace must be a marketplace name or a list of them."
         )

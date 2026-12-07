@@ -85,7 +85,9 @@ def test_markdown_message() -> None:
     ((name, title, message),) = DemoChannel.sent
     assert name == "phone"
     assert title == "Found 1 new bike from demo"
-    assert message.startswith("[Great deal (5)] [**Road bike**](https://demo.example/item/1)\n")
+    assert message.startswith(
+        "[Great deal (5)] [**Road bike**](https://demo.example/item/1)\n"
+    )
     assert "**Seller**: " in message and "Barely used." in message
     assert message.endswith("**AI**: Great price.")
 
@@ -96,13 +98,17 @@ def test_plain_text_message_without_a_rating() -> None:
     config = channel(message_format="plain_text", with_description=10)
     assert config.notify([listing], [not_rated], [NotificationStatus.NOT_NOTIFIED])
     ((_, _, message),) = DemoChannel.sent
-    assert message.startswith("Road bike\n$100, Houston, TX\nhttps://demo.example/item/1\n")
+    assert message.startswith(
+        "Road bike\n$100, Houston, TX\nhttps://demo.example/item/1\n"
+    )
     assert message.endswith("x" * 10 + "...")
     assert "AI:" not in message
 
 
 def test_html_is_not_a_message_format() -> None:
-    with pytest.raises(ValueError, match="message_format must be 'plain_text' or 'markdown'"):
+    with pytest.raises(
+        ValueError, match="message_format must be 'plain_text' or 'markdown'"
+    ):
         channel(message_format="html")
 
 
@@ -183,7 +189,9 @@ class TestRateLimiting:
         base_config._last_send_time = time.time() - 0.5
         assert 0.4 < base_config._get_wait_time() <= 0.6
 
-    def test_get_wait_time_no_previous_send(self, base_config: NotificationConfig) -> None:
+    def test_get_wait_time_no_previous_send(
+        self, base_config: NotificationConfig
+    ) -> None:
         base_config._last_send_time = None
         assert base_config._get_wait_time() == 0.0
 
@@ -201,7 +209,12 @@ class TestRateLimiting:
             NotificationConfig._global_send_times.append(now - 0.9 + i * 0.03)
         assert 0 < config._get_global_wait_time() <= 0.11
         # the limit is the channel's own
-        assert NotificationConfig(name="more", global_rate_limit=40)._get_global_wait_time() == 0
+        assert (
+            NotificationConfig(
+                name="more", global_rate_limit=40
+            )._get_global_wait_time()
+            == 0
+        )
         NotificationConfig._global_send_times.clear()
 
     def test_rate_limited_sends_wait(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -216,10 +229,14 @@ class TestRateLimiting:
 
 
 class _HTTPError(Exception):
-    def __init__(self: "_HTTPError", status: int, headers: Dict[str, str] | None = None) -> None:
+    def __init__(
+        self: "_HTTPError", status: int, headers: Dict[str, str] | None = None
+    ) -> None:
         super().__init__(f"HTTP {status}")
         self.status_code = status
-        self.response = type("R", (), {"status_code": status, "headers": headers or {}})()
+        self.response = type(
+            "R", (), {"status_code": status, "headers": headers or {}}
+        )()
 
 
 @pytest.mark.parametrize(
@@ -227,8 +244,18 @@ class _HTTPError(Exception):
     [
         ([_HTTPError(401)], False, 1, []),  # a wrong token: not tried again
         ([_HTTPError(500), None], True, 2, [0]),  # a server error: tried again
-        ([_HTTPError(429, {"retry-after": "7"}), None], True, 2, [7.0]),  # the wait asked for
-        ([_HTTPError(429, {"retry-after": "9999"}), None], True, 2, [300]),  # at most 5 minutes
+        (
+            [_HTTPError(429, {"retry-after": "7"}), None],
+            True,
+            2,
+            [7.0],
+        ),  # the wait asked for
+        (
+            [_HTTPError(429, {"retry-after": "9999"}), None],
+            True,
+            2,
+            [300],
+        ),  # at most 5 minutes
     ],
 )
 def test_what_is_tried_again(

@@ -60,7 +60,9 @@ class FakeSMTP:
 
     def login(self, user: str, password: str) -> None:
         if self.server.fail_login:
-            raise smtplib.SMTPAuthenticationError(535, f"bad credentials {password}".encode())
+            raise smtplib.SMTPAuthenticationError(
+                535, f"bad credentials {password}".encode()
+            )
         self.record["login"] = (user, password)
 
     def send_message(self, msg: Message, from_addr: str, to_addrs: List[str]) -> None:

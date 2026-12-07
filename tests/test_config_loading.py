@@ -88,7 +88,9 @@ def test_every_kind_of_section_is_loaded(config_file: Path) -> None:
 
 def test_from_dicts_matches_file_loading(config_file: Path) -> None:
     system, user = load_config_dicts([config_file])
-    assert _snapshot(Config.from_dicts(system, user)) == _snapshot(Config([config_file]))
+    assert _snapshot(Config.from_dicts(system, user)) == _snapshot(
+        Config([config_file])
+    )
 
 
 def test_a_config_is_built_from_data(config_file: Path) -> None:
@@ -108,7 +110,9 @@ def test_from_dicts_does_not_mutate_inputs(config_file: Path) -> None:
 
 def test_load_config_dicts_merges_user_files(tmp_path: Path) -> None:
     first = tmp_path / "a.toml"
-    first.write_text('[marketplace.demo]\nsearch_city = "houston"\n[user]\ndemo_chat = "x"\n')
+    first.write_text(
+        '[marketplace.demo]\nsearch_city = "houston"\n[user]\ndemo_chat = "x"\n'
+    )
     second = tmp_path / "b.toml"
     second.write_text('[item.bike]\nsearch_phrases = "bike"\n')
     system, user = load_config_dicts([first, second])
@@ -128,15 +132,27 @@ def test_parse_error_message_kept(tmp_path: Path) -> None:
     ("text", "error"),
     [
         ("", "does not contain a marketplace section"),
-        ("[surprise]\nx = 1\n", "invalid section surprise: no installed plugin owns it"),
+        (
+            "[surprise]\nx = 1\n",
+            "invalid section surprise: no installed plugin owns it",
+        ),
         ("ai = 1\n", "ai section must be a dictionary"),
         ("[ai]\nfast = 1\n", "ai.fast must be a section of options"),
         ("[monitor]\nspeed = 1\n", "The monitor section has no option speed"),
         ("[region.r]\nsearch_city = 'a'\nwidth = 1\n", "Region r has no option width"),
-        ("[marketplace.other]\nmarket_type = 'mars'\n", "market_type 'mars' is not installed"),
-        ("[marketplace.demo]\ncolor = 'red'\n", "sets color, which demo marketplaces do not"),
+        (
+            "[marketplace.other]\nmarket_type = 'mars'\n",
+            "market_type 'mars' is not installed",
+        ),
+        (
+            "[marketplace.demo]\ncolor = 'red'\n",
+            "sets color, which demo marketplaces do not",
+        ),
         ("[ai.mine]\nprovider = 'mars'\n", "provider 'mars' is not installed"),
-        ("[item.car]\nsearch_phrases = 'car'\nnotify = 'bob'\n", "sets notify, which demo"),
+        (
+            "[item.car]\nsearch_phrases = 'car'\nnotify = 'bob'\n",
+            "sets notify, which demo",
+        ),
         ("[item.car]\nsearch_phrases = 'car'\nai = 'big'\n", "AI big specified in car"),
         ("[user]\ncolor = 'red'\n", "[user] has no option color"),
     ],
@@ -225,7 +241,9 @@ def plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(supported_ai_backends, "shared", SharedAI)  # type: ignore[arg-type]
 
 
-def test_built_in_sections_come_from_the_plugins(plugins: None, config_file: Path) -> None:
+def test_built_in_sections_come_from_the_plugins(
+    plugins: None, config_file: Path
+) -> None:
     assert len(system_config_files()) == 1
     system = load_system_config()
     assert set(system["region"]) == {"texas", "home"}

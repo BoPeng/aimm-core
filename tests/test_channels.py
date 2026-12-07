@@ -39,7 +39,8 @@ def test_a_notification_section_is_a_section_of_its_channel() -> None:
 
 def test_two_sections_of_a_channel_are_two_channels() -> None:
     user = DemoUser(
-        demo_chat="42", sections=sections(phone={"demo_token": "a"}, tablet={"demo_token": "b"})
+        demo_chat="42",
+        sections=sections(phone={"demo_token": "a"}, tablet={"demo_token": "b"}),
     )
     channels = user.channels()
     assert [c.name for c in channels] == ["phone", "tablet"]
@@ -62,7 +63,9 @@ def test_a_section_value_wins_over_the_users() -> None:
 
 
 def test_only_values_a_section_sets_replace_the_users() -> None:
-    user = DemoUser(demo_chat="42", max_retries=3, sections=sections(phone={"demo_token": "a"}))
+    user = DemoUser(
+        demo_chat="42", max_retries=3, sections=sections(phone={"demo_token": "a"})
+    )
     (channel,) = user.channels()
     # the section's default max_retries (5) does not replace the user's
     assert channel.config.max_retries == 3
@@ -73,7 +76,8 @@ def test_only_values_a_section_sets_replace_the_users() -> None:
 
 def test_identical_sections_send_once() -> None:
     user = DemoUser(
-        demo_chat="42", sections=sections(phone={"demo_token": "a"}, again={"demo_token": "a"})
+        demo_chat="42",
+        sections=sections(phone={"demo_token": "a"}, again={"demo_token": "a"}),
     )
     assert [c.name for c in user.channels()] == ["phone"]
 
@@ -102,7 +106,8 @@ def test_notify_with_names_the_sections_received() -> None:
 
 def test_a_listing_is_sent_through_every_channel() -> None:
     user = DemoUser(
-        demo_chat="42", sections=sections(phone={"demo_token": "a"}, tablet={"demo_token": "b"})
+        demo_chat="42",
+        sections=sections(phone={"demo_token": "a"}, tablet={"demo_token": "b"}),
     )
     listing, rating = demo_listing("1", name="bike"), AIResponse(5, "A great match.")
     for channel in user.channels():
@@ -143,6 +148,8 @@ def test_a_channel_keeps_its_own_defaults_unless_the_user_sets_them() -> None:
     plain = channel_config(Paced, user_section("me", {"demo_chat": "1"}), section)
     assert plain.rate_limit_enabled is True and plain.name == "phone"
     off = channel_config(
-        Paced, user_section("me", {"demo_chat": "1", "rate_limit_enabled": False}), section
+        Paced,
+        user_section("me", {"demo_chat": "1", "rate_limit_enabled": False}),
+        section,
     )
     assert off.rate_limit_enabled is False

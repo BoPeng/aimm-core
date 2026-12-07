@@ -93,7 +93,9 @@ class UserConfig(PushNotificationConfig):
             except KeyboardInterrupt:
                 raise
             except Exception as e:
-                raise ValueError(f"[user] remind {self.remind} is not recognized.") from e
+                raise ValueError(
+                    f"[user] remind {self.remind} is not recognized."
+                ) from e
             if self.remind < 60 * 60:
                 raise ValueError("[user] remind must be at least 1 hour.")
 
@@ -125,7 +127,10 @@ def sending_options() -> Tuple[str, ...]:
     recipients = recipient_options()
     return tuple(
         dict.fromkeys(
-            f for cls in channel_classes() for f in channel_options(cls) if f not in recipients
+            f
+            for cls in channel_classes()
+            for f in channel_options(cls)
+            if f not in recipients
         )
     )
 
@@ -202,7 +207,9 @@ class User:
         return (CacheType.USER_NOTIFIED.value, listing.marketplace, listing.id)
 
     def _now(self: "User") -> datetime:
-        return datetime.fromtimestamp(self.store.now()) if self.store else datetime.now()
+        return (
+            datetime.fromtimestamp(self.store.now()) if self.store else datetime.now()
+        )
 
     def to_cache(self: "User", listing: Listing) -> None:
         if self.store is None:
@@ -244,7 +251,11 @@ class User:
             seconds=self.config.remind
         )
         # if expired is in the future, user is already notified.
-        return NotificationStatus.NOTIFIED if expired > self._now() else NotificationStatus.EXPIRED
+        return (
+            NotificationStatus.NOTIFIED
+            if expired > self._now()
+            else NotificationStatus.EXPIRED
+        )
 
     def notify(
         self: "User",
@@ -260,7 +271,9 @@ class User:
         """
         if self.config.enabled is False:
             if self.logger:
-                self.logger.info(f"""{hilight("[Notify]", "skip")} The user is disabled.""")
+                self.logger.info(
+                    f"""{hilight("[Notify]", "skip")} The user is disabled."""
+                )
             return False
         statuses = [self.notification_status(listing) for listing in listings]
 

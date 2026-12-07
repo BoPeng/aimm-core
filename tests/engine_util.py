@@ -54,7 +54,9 @@ def make_engine(
 
 def single(config: Dict[str, Any] | None = None, **kwargs: Any) -> Engine:
     """An engine of one tenant ("default"), all its sections in the base config."""
-    return make_engine(MemorySource(config or {**base_config(), **tenant_config()}), **kwargs)
+    return make_engine(
+        MemorySource(config or {**base_config(), **tenant_config()}), **kwargs
+    )
 
 
 def detailed(listing_id: str, title: str = "", **values: Any) -> Listing:
@@ -65,7 +67,9 @@ def detailed(listing_id: str, title: str = "", **values: Any) -> Listing:
     return demo_listing(listing_id, title or f"listing {listing_id}", **values)
 
 
-def stock(engine: Engine, results: Dict[str, Iterable[Listing]], **details: Listing) -> None:
+def stock(
+    engine: Engine, results: Dict[str, Iterable[Listing]], **details: Listing
+) -> None:
     """Fill every demo marketplace instance of the engine with search results and pages.
 
     A listing of the results without a page of its own gets a page (``detailed``), and each

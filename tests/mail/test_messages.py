@@ -46,9 +46,17 @@ class FakeResponse:
             False,
             "Found 1 new and 1 discounted bike listings from demo",
         ),
-        ([NotificationStatus.EXPIRED], False, "Found 1 revisitable bike listing from demo"),
+        (
+            [NotificationStatus.EXPIRED],
+            False,
+            "Found 1 revisitable bike listing from demo",
+        ),
         ([NotificationStatus.NOTIFIED], False, ""),
-        ([NotificationStatus.NOTIFIED], True, "Found 1 revisitable bike listing from demo"),
+        (
+            [NotificationStatus.NOTIFIED],
+            True,
+            "Found 1 revisitable bike listing from demo",
+        ),
     ],
 )
 def test_the_title(statuses: List[NotificationStatus], force: bool, title: str) -> None:
@@ -66,7 +74,9 @@ def test_the_text_part() -> None:
     assert "AI: Good price & nice <frame>." in text
     # already notified: not sent again unless forced
     assert "Old bike" not in text
-    assert "[NOTIFIED] Old bike" in email_text(listings, [RATED, UNRATED], statuses, force=True)
+    assert "[NOTIFIED] Old bike" in email_text(
+        listings, [RATED, UNRATED], statuses, force=True
+    )
 
 
 def test_the_html_part_escapes_what_listings_say() -> None:
@@ -121,14 +131,18 @@ def test_a_downloaded_photo_is_made_smaller(monkeypatch: pytest.MonkeyPatch) -> 
     assert content.html.count('src="cid:image_0"') == 2
 
 
-def test_a_photo_that_cannot_be_had_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_photo_that_cannot_be_had_is_left_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import requests  # type: ignore
 
     def fail(url: str, **kwargs: Any) -> None:
         raise requests.ConnectionError("down")
 
     monkeypatch.setattr(images.requests, "get", fail)
-    content = listing_email([demo_listing("1", image="https://img.example/1.jpg")], [RATED], [NEW])
+    content = listing_email(
+        [demo_listing("1", image="https://img.example/1.jpg")], [RATED], [NEW]
+    )
     assert content.images == () and "cid:" not in content.html
 
 
@@ -148,7 +162,9 @@ def test_resizing_keeps_small_images_and_non_images() -> None:
 def test_the_message_has_text_html_and_photos() -> None:
     listing, rating = sample_listing()
     config = EmailNotificationConfig(
-        name="mail", email=["me@example.com", "you@example.com"], smtp_from="aimm@example.com"
+        name="mail",
+        email=["me@example.com", "you@example.com"],
+        smtp_from="aimm@example.com",
     )
     msg = config.build_message("A title", listing_email([listing], [rating], [NEW]))
     assert msg.get_content_type() == "multipart/related"
@@ -182,7 +198,11 @@ def digest() -> Digest:
         comment="Too rusty",
     )
     bike = ItemDigest(
-        name="bike", searches=3, notified=[match], rejected=[rejected], excluded={"price": 2}
+        name="bike",
+        searches=3,
+        notified=[match],
+        rejected=[rejected],
+        excluded={"price": 2},
     )
     quiet = ItemDigest(name="lamp", searches=4)
     return Digest(
@@ -208,9 +228,13 @@ def test_the_full_digest() -> None:
     assert "Nothing new in the last 24 hours: lamp (4 searches)." in html
     assert "email section that sends it" in html and "user section" not in html
     # the text part is the core's full digest
-    assert "Trek <bike>" in text and "Rejected by AI (1)" in text and "Too rusty" in text
+    assert (
+        "Trek <bike>" in text and "Rejected by AI (1)" in text and "Too rusty" in text
+    )
 
 
 def test_a_digest_without_matches() -> None:
-    empty = Digest(since=0, until=86400, total=ItemDigest(name="Total", searches=1), items=[])
+    empty = Digest(
+        since=0, until=86400, total=ItemDigest(name="Total", searches=1), items=[]
+    )
     assert "No matches today; aimm ran 1 search." in digest_email(empty).html
