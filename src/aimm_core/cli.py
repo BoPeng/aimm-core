@@ -1,7 +1,7 @@
 """The command line: ``aimm run``, ``aimm check`` and ``aimm --version``.
 
-``aimm run`` runs an engine on the base config (``--base``, by default
-``~/.aimm/config.toml``). ``--config FILE`` lays your own file over it: the two are one
+``aimm run`` runs an engine on the base config, ``~/.aimm/config.toml`` (``AIMM_HOME`` sets
+another folder). ``--config FILE`` lays your own file over it: the two are one
 configuration. For several users, ``aimm run FILE...`` gives their files instead, each a
 tenant named after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over
 the base within its limits. The SQLite database (``aimm.db``) and the log are kept next to
@@ -67,7 +67,7 @@ def versions() -> List[Tuple[str, str]]:
 
 
 def base_config(path: Path | None) -> Path:
-    """The base config of ``--base``.
+    """The base config: ``path``, or the default one.
 
     The file, ``config.toml`` in a directory, or the default in aimm's home directory (which
     is not made here: a command that writes there makes it, see ``ensure_home``).
@@ -88,7 +88,8 @@ def layer_file(base: Path | None, layer: Path | None) -> Path | None:
     layer = layer.expanduser().resolve()
     if layer.is_dir():
         raise ValueError(
-            f"--config names a file of your own; for the folder of {CONFIG_NAME} use --base."
+            f"--config names a file of your own; for another folder of {CONFIG_NAME} set "
+            "AIMM_HOME."
         )
     return None if layer == base_config(base).resolve() else layer
 
@@ -147,7 +148,7 @@ def open_engine(
     layer: Path | None = None,
     **options: Any,
 ) -> "Engine":
-    """The engine of a base config (``--base``), its database beside it.
+    """The engine of a base config (``path``; the default if None), its database beside it.
 
     Over the base goes the user's own file (``--config``, ``layer``) or tenants' files.
     ``options`` are ``EngineOptions``, e.g. ``open_broken_base=True`` for a web UI.
@@ -311,12 +312,8 @@ def config_options(sub: argparse.ArgumentParser) -> None:
         metavar="FILE",
         help=f"a file of your own, laid over {CONFIG_NAME}",
     )
-    sub.add_argument(
-        "--base",
-        dest="path",
-        type=Path,
-        help=f"the base config, or a directory with {CONFIG_NAME} (default: {amm_home / CONFIG_NAME})",
-    )
+    # commands take the base config as args.path; the command line has no option for it
+    sub.set_defaults(path=None)
     sub.add_argument("--verbose", "-v", action="store_true", help="show debug messages")
 
 

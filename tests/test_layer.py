@@ -90,11 +90,12 @@ def test_a_layer_is_not_for_several_users(files: Path) -> None:
 def test_config_names_your_file_and_base_the_config_under_it(files: Path) -> None:
     args = cli.parser().parse_args(["run", "--config", str(files / "mine.toml")])
     assert args.layer == files / "mine.toml" and args.path is None
-    args = cli.parser().parse_args(["run", "--base", str(files), "-r", str(files / "mine.toml")])
-    assert args.path == files and cli.layer_file(args.path, args.layer) == files / "mine.toml"
+    with pytest.raises(SystemExit):
+        cli.parser().parse_args(["run", "--base", str(files)])
+    assert cli.layer_file(files, files / "mine.toml") == files / "mine.toml"
     # naming config.toml itself lays nothing over it
     assert cli.layer_file(files, files / "config.toml") is None
-    with pytest.raises(ValueError, match="--base"):
+    with pytest.raises(ValueError, match="AIMM_HOME"):
         cli.layer_file(None, files)
 
 
