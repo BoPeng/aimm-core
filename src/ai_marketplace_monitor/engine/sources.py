@@ -15,8 +15,9 @@ aimm is an engine with one tenant.
 
 A tenant's file is checked against the base's limits (``check_tenant_sections``):
 ``[monitor] tenant_sections`` lists the kinds of sections it may set (all, if it is unset),
-and it never sets a secret (a password, key or token) nor an option the base locks
-(``[monitor] locked_keys``).
+and it never sets a secret (a password, key or token), an option the base locks
+(``[monitor] locked_keys``), nor a ``"${VAR}"`` value: only the base config reads the
+environment.
 
 Sources:
 
@@ -36,7 +37,7 @@ import sys
 from dataclasses import dataclass, field
 from logging import Logger
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Sequence, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, Sequence, Tuple
 
 from ..config import over_system
 from ..utils import MonitorConfig, hash_dict, hilight, is_sensitive_key
@@ -119,11 +120,27 @@ def _sections(kind: str, value: Any) -> List[Tuple[str, Mapping[str, Any]]]:
     return [(f"{kind}.{name}", options) for name, options in value.items()]
 
 
+def _environment_references(value: Any, path: str) -> Iterator[str]:
+    """The paths in ``value``, at any depth, of the strings that read a variable (``${VAR}``)."""
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            yield from _environment_references(item, f"{path}.{key}" if path else str(key))
+    elif isinstance(value, list):
+        for item in value:
+            yield from _environment_references(item, path)
+    elif isinstance(value, str):
+        # trimmed, as an option may be trimmed before its value is used
+        text = value.strip()
+        if text.startswith("${") and text.endswith("}"):
+            yield path
+
+
 def check_tenant_sections(tenant: str, data: Mapping[str, Any], settings: MonitorConfig) -> None:
     """Check a tenant's own sections against the base config's limits.
 
     Raises ValueError naming the first section or option a tenant may not set: a kind of
-    section not in ``tenant_sections``, a secret, or a ``locked_keys`` option.
+    section not in ``tenant_sections``, a secret, a ``locked_keys`` option, or a value read
+    from the environment (``${VAR}``), with or without limits.
     """
     allowed = settings.tenant_sections
     for kind, value in data.items():
@@ -147,6 +164,12 @@ def check_tenant_sections(tenant: str, data: Mapping[str, Any], settings: Monito
                     raise ValueError(
                         f"Tenant {hilight(tenant)} sets {path}, which the base config locks."
                     )
+    for path in _environment_references(data, ""):
+        raise ValueError(
+            f"Tenant {hilight(tenant)} sets {path} to an environment variable: only the base "
+            "config reads the environment. Write the value itself, or move the option to the "
+            "base config."
+        )
 
 
 def tenant_config_data(base: Mapping[str, Any], layers: TenantData) -> Dict[str, Any]:

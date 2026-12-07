@@ -94,7 +94,8 @@ winning (a table the next layer also has is refined key by key):
 
 The base's `[monitor]` section limits what a tenant's file may set: `tenant_sections` (the kinds
 of sections it may set) and `locked_keys` (options it may not set, as
-`"<kind>.<name>.<option>"` patterns). A tenant's file never sets a secret.
+`"<kind>.<name>.<option>"` patterns). With or without these limits, a tenant's file never sets a
+secret, and has no `"${NAME}"` values (below): only the base config reads the environment.
 
 ### Sections
 
@@ -122,7 +123,9 @@ range) and raises `ValueError` with a message for the user. Use `hilight(name)` 
 
 A string option (or a list of strings) whose whole value is `"${NAME}"` is read from the
 environment variable `NAME` when the section is parsed (`request` excepted). An unset variable
-gives `None`, with a warning. The expanded value is never written back to a file.
+gives `None`, with a warning. The expanded value is never written back to a file. Only the base
+config may use this: the engine refuses a tenant file with such a value anywhere in it, in a
+plugin's own table too.
 
 Secrets (API keys, passwords, tokens) must only ever be written this way. The reasons:
 

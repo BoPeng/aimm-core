@@ -137,6 +137,36 @@ def test_a_tenant_file_never_sets_secrets_or_locked_keys() -> None:
     check_tenant_sections("alice", {"marketplace": {"ebay": {"search_city": "1"}}}, locked)
 
 
+@pytest.mark.parametrize(
+    "data, path",
+    [
+        ({"item": {"bike": {"description": "${HOST_VALUE}"}}}, "item.bike.description"),
+        (
+            {"item": {"bike": {"search_phrases": ["a", "${HOST_VALUE}"]}}},
+            "item.bike.search_phrases",
+        ),
+        ({"item": {"bike": {"search_city": {"demo": "${HOST_VALUE}"}}}}, "search_city.demo"),
+        ({"user": {"demo_chat": "${HOST_VALUE}"}}, "user.demo_chat"),
+        ({"notification": {"x": {"type": "${HOST_VALUE}"}}}, "notification.x.type"),
+        # a plugin's own table may have any shape
+        ({"plugin_table": {"a": [{"b": "${HOST_VALUE}"}]}}, "plugin_table.a.b"),
+        ({"plugin_list": ["${HOST_VALUE}"]}, "plugin_list"),
+        # an option that is trimmed when it is read
+        ({"item": {"bike": {"description": " ${HOST_VALUE}\n"}}}, "item.bike.description"),
+    ],
+)
+def test_a_tenant_file_never_reads_the_environment(data: Dict[str, Any], path: str) -> None:
+    with pytest.raises(ValueError, match=rf"{path.replace('.', '[.]')}.*environment variable"):
+        check_tenant_sections("alice", data, settings())
+
+
+def test_a_tenant_file_may_mention_a_dollar_sign() -> None:
+    data = {
+        "item": {"bike": {"description": "under ${50}, or ${HOST_VALUE} off", "max_price": "$5"}}
+    }
+    check_tenant_sections("alice", data, settings())
+
+
 def test_the_engine_settings_are_checked() -> None:
     assert monitor_settings({"monitor": {"tenant_sections": "item"}}).tenant_sections == ["item"]
     with pytest.raises(ValueError, match="no option colour"):
@@ -146,6 +176,43 @@ def test_the_engine_settings_are_checked() -> None:
 
 
 # --- tenants in the engine -----------------------------------------------------------------------
+
+
+def test_only_the_base_config_reads_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOST_VALUE", "kept-by-the-host")
+    shared = BASE + '[monitor]\ntenant_sections = ["item", "user"]\n'
+    shared = shared.replace('demo_token = "t"', 'demo_token = "${HOST_VALUE}"')
+    base = write(tmp_path / "config.toml", shared)
+    own = '[item.bike]\nsearch_phrases = "bike"\n[user]\ndemo_chat = "1"\n'
+    alice = write(tmp_path / "alice.toml", own)
+    bob = write(
+        tmp_path / "bob.toml",
+        own.replace('"bike"\n', '"bike"\ndescription = "${HOST_VALUE}"\n'),
+    )
+    engine = make_engine(FileSource(base, [alice, bob]))
+    engine.open()
+    try:
+        assert list(engine.tenants) == ["alice"]
+        phone = engine.tenants["alice"].config.notification["phone"]
+        assert vars(phone)["demo_token"] == "kept-by-the-host"
+        assert "item.bike.description" in engine.errors["bob"][1]
+        assert "kept-by-the-host" not in engine.errors["bob"][1]
+    finally:
+        engine.close()
+    # a base config that is the one tenant reads it anywhere
+    write(
+        base,
+        BASE + '[item.bike]\nsearch_phrases = "bike"\ndescription = "${HOST_VALUE}"\n[user]\n',
+    )
+    engine = make_engine(FileSource(base))
+    engine.open()
+    try:
+        item = engine.tenants[DEFAULT_TENANT].config.item["bike"]
+        assert item.description == "kept-by-the-host"
+    finally:
+        engine.close()
 
 
 async def test_a_hosted_tenant_sets_only_what_the_base_allows() -> None:
