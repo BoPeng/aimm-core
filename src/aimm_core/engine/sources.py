@@ -11,7 +11,9 @@ replaced):
 3. the **tenant's file**: its items, and what it adds or refines.
 
 Without tenant files, the base config is the configuration of one tenant, ``default``: a local
-aimm is an engine with one tenant.
+aimm is an engine with one tenant. That one may have a file of its own over the base
+(``--config``, a ``layer``), which names the tenant (``tom.toml`` is ``tom``): the two are one configuration, so the file has none of the limits
+of a tenant's file, and may hold secrets and ``${VAR}`` values.
 
 A tenant's file is checked against the base's limits (``check_tenant_sections``):
 ``[monitor] tenant_sections`` lists the kinds of sections it may set (all, if it is unset),
@@ -193,9 +195,11 @@ class ConfigSource:
         return type(self).__name__
 
 
-def _default_tenant(base: Mapping[str, Any], where: str) -> Dict[str, TenantData]:
+def _default_tenant(
+    base: Mapping[str, Any], where: str, name: str = DEFAULT_TENANT
+) -> Dict[str, TenantData]:
     """The one tenant of a base config without tenant files: none if it has no items."""
-    return {DEFAULT_TENANT: TenantData(where=where)} if base.get("item") else {}
+    return {name: TenantData(where=where)} if base.get("item") else {}
 
 
 class MemorySource(ConfigSource):
@@ -245,9 +249,14 @@ class FileSource(ConfigSource):
         base: Path | None,
         tenants: Sequence[Path] = (),
         logger: Logger | None = None,
+        layer: Path | None = None,
     ) -> None:
+        if layer is not None and tenants:
+            raise ValueError("Give either your own file (layer) or tenants' files, not both.")
         # the base config; None or a missing file: the base is empty
         self.base_path = base
+        # the one user's own file over the base; a missing one adds nothing
+        self.layer_path = layer
         self.tenant_paths = list(tenants)
         self.logger = logger
         # path -> ((mtime, size), parsed, error)
@@ -278,8 +287,14 @@ class FileSource(ConfigSource):
             base, error = self._read(self.base_path)
             if error is not None:
                 return Snapshot(error=error)
+        if self.layer_path is not None and self.layer_path.exists():
+            layer, error = self._read(self.layer_path)
+            if error is not None:
+                return Snapshot(error=error)
+            base = over_system(base, layer)
         if not self.tenant_paths:
-            return Snapshot(base=base, tenants=_default_tenant(base, str(self.base_path)))
+            name = DEFAULT_TENANT if self.layer_path is None else self.layer_path.stem
+            return Snapshot(base=base, tenants=_default_tenant(base, self.describe(), name))
         tenants: Dict[str, TenantData] = {}
         for path in self.tenant_paths:
             name = path.stem
@@ -293,5 +308,6 @@ class FileSource(ConfigSource):
         return Snapshot(base=base, tenants=tenants)
 
     def describe(self: "FileSource") -> str:
-        paths = ([self.base_path] if self.base_path is not None else []) + self.tenant_paths
+        paths = [p for p in (self.base_path, self.layer_path) if p is not None]
+        paths += self.tenant_paths
         return ", ".join(str(p) for p in paths)

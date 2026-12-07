@@ -336,7 +336,7 @@ class Engine:
             raise ValueError(layers.error)
         check_tenant_sections(name, layers.data, settings)
         logger = self.logger.getChild(name)
-        config = Config.from_dict(tenant_config_data(snapshot.base, layers), logger)
+        config = Config.from_dict(tenant_config_data(snapshot.base, layers), logger, account=name)
         tenant = Tenant(name, config, version, self.store.scope(name), logger)
         old = self.tenants.get(name)
         if old is not None:
@@ -449,8 +449,8 @@ class Engine:
         def daily(at: str) -> Callable[[float], float]:
             return lambda now: next_daily(now, at)
 
-        if tenant.user is not None:
-            for at in digest_times(tenant.user):
+        if tenant.users:
+            for at in digest_times(tenant.audience()):
                 timers.append(
                     Timer(
                         tenant.name,

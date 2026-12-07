@@ -152,6 +152,8 @@ class MarketItemCommonConfig(BaseConfig):
     location_type: ClassVar[str] = ""
 
     ai: List[str] | None = option(Fallback.NOT_NONE)
+    # the users told about the matches; every user of the account if unset
+    notify: List[str] | None = option(Fallback.NOT_NONE)
     exclude_sellers: List[str] | None = option(Fallback.NOT_NONE)
     search_city: List[str] | None = option(Fallback.TRUTHY, location=True)
     city_name: List[str] | None = option(Fallback.TRUTHY, location=True)
@@ -182,6 +184,15 @@ class MarketItemCommonConfig(BaseConfig):
             self.ai = [self.ai]
         if not all(isinstance(x, str) for x in self.ai):
             raise ValueError(f"Item {hilight(self.name)} ai must be a string or list.")
+
+    def handle_notify(self: "MarketItemCommonConfig") -> None:
+        if self.notify is None:
+            return
+
+        if isinstance(self.notify, str):
+            self.notify = [self.notify]
+        if not isinstance(self.notify, list) or not all(isinstance(x, str) for x in self.notify):
+            raise ValueError(f"Item {hilight(self.name)} notify must be a string or list.")
 
     def handle_exclude_sellers(self: "MarketItemCommonConfig") -> None:
         if self.exclude_sellers is None:

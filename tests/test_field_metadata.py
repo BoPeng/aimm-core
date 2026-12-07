@@ -17,6 +17,7 @@ from tests.conftest import DemoItemConfig, DemoMarketplaceConfig
 # the rule of every option shared by all marketplaces
 EXPECTED_FALLBACK = {
     "ai": Fallback.NOT_NONE,
+    "notify": Fallback.NOT_NONE,
     "exclude_sellers": Fallback.NOT_NONE,
     "seller_locations": Fallback.NOT_NONE,
     "seller_min_rating": Fallback.NOT_NONE,

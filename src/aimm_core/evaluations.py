@@ -145,6 +145,19 @@ def _load(
     return EvaluationRecord.from_dict(value) if isinstance(value, dict) else None
 
 
+def get_evaluation(
+    store: "StoreScope", marketplace: str, listing_id: str, item: str
+) -> EvaluationRecord | None:
+    """The saved decision on a listing for an item; None if there is none, or it cannot be read."""
+    try:
+        return _load(store, marketplace, listing_id, item)
+    except KeyboardInterrupt:
+        raise
+    except Exception:
+        logger.debug("Failed to read the evaluation of %s", listing_id, exc_info=True)
+        return None
+
+
 def update_evaluation(
     store: "StoreScope",
     marketplace: str,

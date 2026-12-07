@@ -24,6 +24,37 @@ git+https://github.com/...`).
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
 removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
+## Configuration files and accounts
+
+- `~/.aimm/config.toml` is the configuration (`AIMM_HOME` sets another folder).
+- `aimm run --config tom.toml` lays that file over it. The two are one configuration, of the
+  **account** `tom`; without `--config` the account is `default`.
+- Each account has its own database and log, `~/.aimm/tom.db` and `tom.log`, so
+  `aimm run --config tom.toml` and `aimm run --config jen.toml` can run side by side.
+
+## Users
+
+An account notifies its users. None needs to be written: without a `[user]` section there is
+one user, named after the account, who receives every email and notification section.
+
+```toml
+[user.jen]
+email = "jen@example.com"
+
+[user.bob]
+telegram_chat_id = "123456"
+notify_with = ["notification.telegram"]   # all sections if unset
+remind = "3 days"                          # tell again if still for sale
+
+[item.bike]
+search_phrases = "road bike"
+notify = ["jen"]                           # every user if unset
+```
+
+A plain `[user]` section holds the options of the account's own user. When there are
+`[user.NAME]` sections, that user is added only if an item or marketplace names it in
+`notify`.
+
 ## Email
 
 aimm sends email through any SMTP server, with an `[email.<name>]` section:
@@ -90,7 +121,7 @@ that look values up for you (e.g. `ollama.list_models`, `telegram.find_chat_id`,
 aimm configure              # write ~/.aimm/config.toml in a chat
 aimm run                    # monitor what it describes
 aimm webui                  # the same, with a web UI
-aimm run alice.toml bob.toml  # one user per file, each over config.toml
+aimm run --config mine.toml   # config.toml with your own file over it
 aimm check URL              # what aimm would decide about a listing
 ```
 

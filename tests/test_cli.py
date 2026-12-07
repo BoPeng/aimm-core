@@ -31,10 +31,18 @@ search_phrases = "bike"
 """
 
 
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make tmp_path aimm's home, so that its config.toml is the base config."""
+    monkeypatch.setattr(cli, "amm_home", tmp_path)
+
+
 @pytest.fixture(autouse=True)
 def quiet(monkeypatch: pytest.MonkeyPatch) -> None:
     """The commands log to the "aimm" logger, without setting up the process's logging."""
-    monkeypatch.setattr(cli, "setup_logging", lambda verbose, log_dir: logging.getLogger("aimm"))
+    monkeypatch.setattr(
+        cli, "setup_logging", lambda verbose, log_dir, **kwargs: logging.getLogger("aimm")
+    )
 
 
 @pytest.fixture
@@ -73,47 +81,18 @@ def test_the_base_config_of_a_path(tmp_path: Path) -> None:
     assert cli.base_config(tmp_path / "x.toml") == (tmp_path / "x.toml").resolve()
 
 
+@pytest.mark.usefixtures("home")
 def test_run_without_items_or_tenants_says_so(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     (tmp_path / "config.toml").write_text("[ai.demo]\n", encoding="utf-8")
-    assert cli.main(["run", "-r", str(tmp_path)]) == 1
+    assert cli.main(["run"]) == 1
     assert "Nothing to run" in caplog.text
-    assert cli.main(["run", "-r", str(tmp_path), str(tmp_path / "alice.toml")]) == 1
+    assert cli.main(["run", "--config", str(tmp_path / "mine.toml")]) == 1
     assert "No such file" in caplog.text
 
 
-def test_run_runs_a_tenant_of_each_file_over_the_base(
-    tmp_path: Path, pages: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    base = CONFIG.split("[user]")[0]
-    (tmp_path / "config.toml").write_text(base, encoding="utf-8")
-    for name in ("alice", "bob"):
-        (tmp_path / f"{name}.toml").write_text(
-            f'[user]\ndemo_chat = "{name}"\n[item.bike]\nsearch_phrases = "bike"\n',
-            encoding="utf-8",
-        )
-    seen = []
-
-    async def run_once(self: Engine) -> None:
-        self.open()
-        seen.append(sorted(self.tenants))
-        for marketplace in self.instances(DemoMarketplace):
-            marketplace.results = {"bike": [demo_listing("1")]}
-        await self.start()
-        await self.drain()
-        await self.stop()
-
-    monkeypatch.setattr(Engine, "run", run_once)
-    files = [str(tmp_path / "alice.toml"), str(tmp_path / "bob.toml")]
-    assert cli.main(["run", "-r", str(tmp_path), *files]) == 0
-    assert seen == [["alice", "bob"]]
-    assert sorted(DemoChannel.sent_to) == [
-        ("alice", "Found 1 new bike from demo"),
-        ("bob", "Found 1 new bike from demo"),
-    ]
-
-
+@pytest.mark.usefixtures("home")
 def test_run_runs_the_engine_of_the_config(
     config: Path, pages: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -126,33 +105,47 @@ def test_run_runs_the_engine_of_the_config(
         await self.stop()
 
     monkeypatch.setattr(Engine, "run", run_once)
-    assert cli.main(["run", "-r", str(config)]) == 0
+    assert cli.main(["run"]) == 0
     assert DemoChannel.sent_to == [("me", "Found 1 new bike from demo")]
     # the database is next to the config
-    assert (config.parent / "aimm.db").exists()
+    assert (config.parent / "default.db").exists()
 
 
+@pytest.mark.usefixtures("home")
 def test_check_says_what_a_search_would_decide(
     config: Path, pages: None, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO)
-    assert cli.main(["check", "https://demo.example/item/5", "--config", str(config)]) == 0
+    assert cli.main(["check", "https://demo.example/item/5"]) == 0
     assert "Carbon bike" in caplog.text
     assert "A search would decide: [cyan]notified[/cyan]" in caplog.text
-    assert "The user: not notified" in caplog.text
+    assert "User default: not notified" in caplog.text
     assert DemoChannel.sent == []
     # asked to, it sends
-    assert cli.main(["check", "5", "--config", str(config), "--notify", "--for", "bike"]) == 0
+    assert cli.main(["check", "5", "--notify", "--for", "bike"]) == 0
     assert DemoChannel.sent_to == [("me", "Found 1 new bike from demo")]
 
 
+@pytest.mark.usefixtures("home")
+def test_check_tells_only_the_users_the_marketplace_names(config: Path, pages: None) -> None:
+    users = '[user.jen]\ndemo_chat = "jen"\n[user.bob]\ndemo_chat = "bob"\n'
+    text = CONFIG.replace('[user]\ndemo_chat = "me"\n', users)
+    config.write_text(
+        text.replace('search_city = "houston"', 'search_city = "houston"\nnotify = "jen"'),
+        encoding="utf-8",
+    )
+    assert cli.main(["check", "5", "--notify", "--for", "bike"]) == 0
+    assert DemoChannel.sent_to == [("jen", "Found 1 new bike from demo")]
+
+
+@pytest.mark.usefixtures("home")
 def test_check_needs_a_listing_of_the_items_marketplaces(
     config: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    assert cli.main(["check", "https://elsewhere.example/1", "--config", str(config)]) == 1
+    assert cli.main(["check", "https://elsewhere.example/1"]) == 1
     assert "is not a listing" in caplog.text
     config.write_text(CONFIG + '[item.tv]\nsearch_phrases = "tv"\n', encoding="utf-8")
-    assert cli.main(["check", "5", "--config", str(config)]) == 1
+    assert cli.main(["check", "5"]) == 1
     assert "Choose an item with --for: bike, tv" in caplog.text
 
 
@@ -170,7 +163,7 @@ def test_a_plugin_adds_its_command(
     def add_command(commands: Any) -> None:
         hello = commands.add_parser("hello", help="say hello")
         cli.config_options(hello)
-        hello.set_defaults(func=lambda args: print(f"hello {args.path}") or 0)
+        hello.set_defaults(func=lambda args: print(f"hello {args.layer}") or 0)
 
     class Entry:
         name = "hello"

@@ -7,11 +7,12 @@ instances with the tenants whose sections are the same.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from logging import Logger
 from typing import Any, Dict, List, Tuple
 
 from ..ai import ai_backend_class
+from ..channels import Channel
 from ..config import Config
 from ..control import MonitorControl
 from ..marketplaces import marketplace_class
@@ -22,6 +23,17 @@ from ..utils import Counter, hash_dict, hilight
 from .providers import Handle, section_hash
 
 __all__ = ["Tenant"]
+
+
+@dataclass(frozen=True)
+class Audience:
+    """The channels a digest goes to, in the form the digest takes a user."""
+
+    found: List[Channel]
+    enabled: bool = True
+
+    def channels(self: "Audience") -> List[Channel]:
+        return self.found
 
 
 @dataclass
@@ -108,9 +120,37 @@ class Tenant:
         return [(name, by_name[name]) for name in names if name in by_name]
 
     @property
+    def users(self: "Tenant") -> List[UserConfig]:
+        """The account's users who are not disabled."""
+        return [u for u in self.config.users.values() if u.enabled is not False]
+
+    @property
     def user(self: "Tenant") -> UserConfig | None:
-        """The tenant's user, None if disabled (nothing is sent)."""
-        return None if self.config.user.enabled is False else self.config.user
+        """A user of the account, None if all are disabled (nothing is sent)."""
+        return next(iter(self.users), None)
+
+    def users_for(
+        self: "Tenant", item_config: ItemConfig, marketplace_config: MarketplaceConfig
+    ) -> List[UserConfig]:
+        """The users told about the item's matches: those ``notify`` names, else all."""
+        names = resolve_option("notify", item_config, marketplace_config)
+        return [u for u in self.users if names is None or u.name in names]
+
+    def audience(self: "Tenant") -> Audience:
+        """The channels of all users, each once: what the account's digest goes to.
+
+        The account's own user's channels keep their names; another user's are
+        ``<user>/<channel>``. A channel two users share is listed once.
+        """
+        found: List[Channel] = []
+        for user in sorted(self.users, key=lambda u: u.name != self.name):
+            for channel in user.channels():
+                name = channel.name if user.name == self.name else f"{user.name}/{channel.name}"
+                if not any(
+                    replace(c.config, name="") == replace(channel.config, name="") for c in found
+                ):
+                    found.append(Channel(name, channel.config))
+        return Audience(found)
 
     # --- the tenant's providers ---------------------------------------------------------------
 

@@ -44,6 +44,7 @@ from ..evaluations import (
     REJECTED,
     SOLD,
     EvaluationRecord,
+    get_evaluation,
     iter_evaluations,
     record_evaluation,
     record_seen,
@@ -255,8 +256,32 @@ def _job(
     return listing, item_config, marketplace_config, handle
 
 
+def notified_record(
+    tenant: "Tenant", listing: Listing, item_config: ItemConfig
+) -> EvaluationRecord | None:
+    """The record of the listing's notification for the item; None if it was never notified."""
+    record = get_evaluation(tenant.store, listing.marketplace, listing.id, item_config.name)
+    return record if record is not None and record.stage == NOTIFIED else None
+
+
+def recipients(
+    tenant: "Tenant", item_config: ItemConfig, marketplace_config: MarketplaceConfig
+) -> List[User]:
+    """The users the item's matches can reach: enabled, with a channel to send through."""
+    return [
+        User(user, tenant.logger, tenant.store, account=tenant.name)
+        for user in tenant.users_for(item_config, marketplace_config)
+        if user.enabled is not False and user.channels()
+    ]
+
+
 def exclude(tenant: "Tenant", listing: Listing, item_config: ItemConfig, reason: str) -> None:
-    """Record that a listing is excluded before the AI, and count it."""
+    """Record that a listing is excluded before the AI, and count it.
+
+    A listing already notified keeps that on record.
+    """
+    if notified_record(tenant, listing, item_config) is not None:
+        return
     tenant.counter.increment(CounterItem.EXCLUDED_LISTING, item_config.name)
     record_evaluation(
         tenant.store,
@@ -338,7 +363,8 @@ def reconsider(
     """Whether a listing aimm decided on before is decided on again.
 
     When the item changed since the decision (and it was not notified), the listing's price
-    dropped just now, or a user who was notified is due a reminder.
+    dropped just now, or it was notified and a user has yet to receive it (a failed delivery,
+    a new user) or is due a reminder.
     """
     # decided again under a changed config, unless already notified (not sent twice, and the
     # notification stays on record)
@@ -354,10 +380,15 @@ def reconsider(
         return True
     if record.stage != NOTIFIED:
         return False
-    user = tenant.user
-    return user is not None and User(user, store=tenant.store).notification_status(
-        listing, compare_hash=False
-    ) in (NotificationStatus.EXPIRED, NotificationStatus.LISTING_DISCOUNTED)
+    due = (
+        NotificationStatus.NOT_NOTIFIED,
+        NotificationStatus.EXPIRED,
+        NotificationStatus.LISTING_DISCOUNTED,
+    )
+    return any(
+        user.notification_status(listing, compare_hash=False) in due
+        for user in recipients(tenant, item_config, marketplace_config)
+    )
 
 
 async def seen(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
@@ -504,10 +535,20 @@ async def decide(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
     listing, item_config, marketplace_config, _ = job
     res = AIResponse(**entry.payload["rating"])
     acceptable = threshold(item_config, marketplace_config, bool(entry.payload.get("first")))
+    sent = notified_record(tenant, listing, item_config)
+    if sent is not None and sent.rating is not None:
+        # a user yet to receive it is told by the threshold it passed when others were
+        if any(
+            user.notification_status(listing) == NotificationStatus.NOT_NOTIFIED
+            for user in recipients(tenant, item_config, marketplace_config)
+        ):
+            acceptable = min(acceptable, sent.rating)
     if res.score < acceptable:
         tenant.logger.info(
             f"""{hilight("[Skip]", "fail")} Rating {hilight(f"{res.conclusion} ({res.score})")} for {listing.title} is below threshold {acceptable}."""
         )
+        if sent is not None:
+            return
         record_evaluation(
             tenant.store,
             EvaluationRecord.from_listing(
@@ -523,8 +564,9 @@ async def decide(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
         )
         tenant.counter.increment(CounterItem.EXCLUDED_LISTING, item_config.name)
         return
-    tenant.counter.increment(CounterItem.NEW_VALIDATED_LISTING, item_config.name)
-    if tenant.user is None:
+    if sent is None:
+        tenant.counter.increment(CounterItem.NEW_VALIDATED_LISTING, item_config.name)
+    if not tenant.users_for(item_config, marketplace_config):
         return
     group = entry.run
     # the listing waits for its message; one message (job) per search
@@ -575,9 +617,11 @@ async def notify(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
 
 
 async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[str, Any]]) -> None:
-    user_config = tenant.user
     target = tenant.target(payload["item"], payload["marketplace"])
-    if user_config is None or target is None or not waiting:
+    if target is None or not waiting:
+        return
+    users = tenant.users_for(target[0], target[1])
+    if not users:
         return
     item_config = target[0]
     listings: List[Listing] = []
@@ -591,9 +635,12 @@ async def _send(tenant: "Tenant", payload: Dict[str, Any], waiting: List[Dict[st
             continue
         listings.append(listing)
         ratings.append(AIResponse(**value["rating"]))
-    user = User(user_config, tenant.logger, tenant.store)
-    for group, group_ratings in message_groups(listings, ratings):
-        await asyncio.to_thread(user.notify, group, group_ratings, item_config, days=tenant.days)
+    for user_config in users:
+        user = User(user_config, tenant.logger, tenant.store, account=tenant.name)
+        for group, group_ratings in message_groups(listings, ratings):
+            await asyncio.to_thread(
+                user.notify, group, group_ratings, item_config, days=tenant.days
+            )
     tenant.logger.info(
         f"""{hilight("[Search]", "succ")} {hilight(str(len(listings)))} new listing(s) of {item_config.name}."""
     )
@@ -708,10 +755,11 @@ def separate_types(tenant: "Tenant") -> List[str]:
 
 
 async def digest(engine: "Engine", tenant: "Tenant", entry: QueueEntry) -> None:
-    """Send the user's daily digest if it is due, after checking which listings sold."""
-    user_config = tenant.user
-    if user_config is None:
+    """Send the account's daily digest if it is due, after checking which listings sold."""
+    audience = tenant.audience()
+    if not audience.channels():
         return
+    user_config = audience
     windows = pending_digest_windows(tenant.store, user_config)
     if windows:
         # the check runs just after the cutoff; its findings belong to this digest

@@ -488,6 +488,7 @@ async def test_jobs_of_removed_tenants_are_dropped_and_timers_survive_failures()
 
 def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None:
     from aimm_core.engine.pipeline import reconsider
+    from aimm_core.user import User
 
     engine = make_engine(MemorySource(base_config(), {"alice": tenant_config("alice")}))
     engine.open()
@@ -496,6 +497,8 @@ def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None
     listing = demo_listing("1")
     now = engine.clock.time()
     tenant.store.state_set("changed/bike", now)
+    assert tenant.user is not None
+    User(tenant.user, store=tenant.store, account=tenant.name).to_cache(listing)
     old = EvaluationRecord.from_listing(listing, item="bike", stage=NOTIFIED, now=now - 60)
     assert not reconsider(tenant, old, listing, item, market, now)
     old.stage = "rejected"

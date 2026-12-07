@@ -1,10 +1,10 @@
 """The command line: ``aimm run``, ``aimm check`` and ``aimm --version``.
 
-``aimm run [FILE...]`` runs an engine on the base config (``--config``, by default
-``~/.aimm/config.toml``) and the given tenants' files, each a tenant named
-after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over the base.
-Without tenants' files, the base config is the one tenant. The SQLite database (``aimm.db``)
-and the log are kept next to the base config.
+``aimm run`` runs an engine on the base config, ``~/.aimm/config.toml`` (``AIMM_HOME`` sets
+another folder). ``--config FILE`` lays your own file over it: the two are one
+configuration, of an account named after the file (``default`` without one). Each account
+has its own SQLite database (``<account>.db``) and log (``<account>.log``) next to the base
+config.
 
 ``aimm check URL...`` runs the pipeline on listings, as a search would, and says what it would
 decide; nothing is recorded, and nothing is sent unless ``--notify`` asks for it.
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Awaitable, Dict, List, Sequence, Tuple
 
 from . import __version__
-from .utils import amm_home, ensure_home, hilight
+from .utils import amm_home, ensure_home, hilight, set_account
 
 if TYPE_CHECKING:
     from .engine import Engine
@@ -50,8 +50,10 @@ PLUGIN_GROUPS = (
 COMMANDS_GROUP = "aimm_core.commands"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 CONFIG_NAME = "config.toml"
-DATABASE_NAME = "aimm.db"
-LOG_NAME = "aimm.log"
+# the default account's database, and the name aimm's one database had
+DATABASE_NAME = "default.db"
+OLD_DATABASE_NAME = "aimm.db"
+LOG_NAME = "default.log"
 
 
 def versions() -> List[Tuple[str, str]]:
@@ -66,7 +68,7 @@ def versions() -> List[Tuple[str, str]]:
 
 
 def base_config(path: Path | None) -> Path:
-    """The base config of ``--config``.
+    """The base config: ``path``, or the default one.
 
     The file, ``config.toml`` in a directory, or the default in aimm's home directory (which
     is not made here: a command that writes there makes it, see ``ensure_home``).
@@ -75,6 +77,40 @@ def base_config(path: Path | None) -> Path:
         return amm_home / CONFIG_NAME
     path = path.expanduser().resolve()
     return path / CONFIG_NAME if path.is_dir() else path
+
+
+def layer_file(base: Path | None, layer: Path | None) -> Path | None:
+    """The file of ``--config``, to lay over the base config; None without one.
+
+    Naming the base config itself lays nothing over it. Raises ValueError for a directory.
+    """
+    if layer is None:
+        return None
+    layer = layer.expanduser().resolve()
+    if layer.is_dir():
+        raise ValueError(
+            f"--config names a file of your own; for another folder of {CONFIG_NAME} set "
+            "AIMM_HOME."
+        )
+    return None if layer == base_config(base).resolve() else layer
+
+
+def account_name(layer: Path | None) -> str:
+    """The account of a run: the name of its ``--config`` file, else ``default``.
+
+    Its database and log, beside the base config, are named after it.
+    """
+    return "default" if layer is None else layer.stem
+
+
+def keep_old_database(folder: Path) -> None:
+    """Make the database aimm kept as ``aimm.db`` the default account's."""
+    if (folder / DATABASE_NAME).exists() or not (folder / OLD_DATABASE_NAME).exists():
+        return
+    for suffix in ("", "-wal", "-shm"):
+        old = folder / f"{OLD_DATABASE_NAME}{suffix}"
+        if old.exists():
+            old.rename(folder / f"{DATABASE_NAME}{suffix}")
 
 
 def log_level(verbose: bool) -> Tuple[int, str | None]:
@@ -96,8 +132,8 @@ def log_level(verbose: bool) -> Tuple[int, str | None]:
     return logging.getLevelName(name), None
 
 
-def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
-    """The engine's logger: to the terminal, and to a log file in ``log_dir``."""
+def setup_logging(verbose: bool, log_dir: Path | None, account: str = "default") -> logging.Logger:
+    """The engine's logger: to the terminal, and to the account's log file in ``log_dir``."""
     from rich.logging import RichHandler
 
     level, warning = log_level(verbose)
@@ -109,7 +145,7 @@ def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
     if log_dir is not None and log_dir.is_dir():
         handlers.append(
             RotatingFileHandler(
-                log_dir / LOG_NAME, encoding="utf-8", maxBytes=1024 * 1024, backupCount=5
+                log_dir / f"{account}.log", encoding="utf-8", maxBytes=1024 * 1024, backupCount=5
             )
         )
     logging.basicConfig(level="DEBUG", format="%(message)s", handlers=handlers, force=True)
@@ -125,10 +161,15 @@ def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
 
 
 def open_engine(
-    path: Path | None, tenants: Sequence[Path], logger: logging.Logger, **options: Any
+    path: Path | None,
+    tenants: Sequence[Path],
+    logger: logging.Logger,
+    layer: Path | None = None,
+    **options: Any,
 ) -> "Engine":
-    """The engine of a base config (``--config``) and tenants' files, its database beside it.
+    """The engine of a base config (``path``; the default if None), its database beside it.
 
+    Over the base goes the user's own file (``--config``, ``layer``) or tenants' files.
     ``options`` are ``EngineOptions``, e.g. ``open_broken_base=True`` for a web UI.
     """
     from .engine import Engine, EngineOptions, FileSource
@@ -136,15 +177,20 @@ def open_engine(
     base = base_config(path)
     ensure_home(base.parent)
     files = [p.expanduser().resolve() for p in tenants]
-    source = FileSource(base, files, logger=logger)
+    own = layer_file(path, layer)
+    source = FileSource(base, files, logger=logger, layer=own)
+    account = account_name(own)
+    set_account(account)
+    if account == "default":
+        keep_old_database(base.parent)
     engine_options = EngineOptions(
-        store_defaults={"path": str(base.parent / DATABASE_NAME)}, **options
+        store_defaults={"path": str(base.parent / f"{account}.db")}, **options
     )
     return Engine(source, engine_options, logger=logger)
 
 
 def _engine(args: argparse.Namespace, logger: logging.Logger) -> "Engine":
-    return open_engine(args.path, args.tenants, logger)
+    return open_engine(args.path, args.tenants, logger, layer=args.layer)
 
 
 async def run_engine(engine: "Engine", *also: Awaitable[Any]) -> None:
@@ -177,16 +223,20 @@ def run_command(args: argparse.Namespace) -> int:
 
     base = base_config(args.path)
     ensure_home(base.parent)
-    logger = setup_logging(args.verbose, base.parent)
-    missing = [str(p) for p in args.tenants if not p.expanduser().is_file()]
-    if missing:
-        logger.error(f"""{hilight("[Config]", "fail")} No such file: {", ".join(missing)}.""")
+    own = args.layer if args.layer is not None and args.layer.resolve() != base else None
+    logger = setup_logging(args.verbose, base.parent, account=account_name(own))
+    if args.layer is not None and not args.layer.expanduser().exists():
+        logger.error(f"""{hilight("[Config]", "fail")} No such file: {args.layer}.""")
         return 1
-    engine = _engine(args, logger)
+    try:
+        engine = _engine(args, logger)
+    except ValueError as e:
+        logger.error(f"""{hilight("[Config]", "fail")} {e}""")
+        return 1
     snapshot = engine.source.snapshot()
     if not snapshot.tenants and snapshot.error is None:
         logger.error(
-            f"""{hilight("[Config]", "fail")} Nothing to run: {base} has no items, and no tenant's file was given."""
+            f"""{hilight("[Config]", "fail")} Nothing to run: {args.layer or base} has no items."""
         )
         return 1
     try:
@@ -210,6 +260,12 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
         if not engine.tenants:
             errors = "; ".join(e for _, e in engine.errors.values())
             logger.error(f"""{hilight("[Check]", "fail")} No valid config. {errors}""")
+            return 1
+        if len(engine.tenants) > 1:
+            names = ", ".join(sorted(engine.tenants))
+            logger.error(
+                f"""{hilight("[Check]", "fail")} Several accounts ({names}): choose one's file with --config."""
+            )
             return 1
         tenant = next(iter(engine.tenants.values()))
         items = list(tenant.config.item_targets)
@@ -248,11 +304,12 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
             logger.info(
                 f"""{hilight("[Check]", "info")} A search would decide: {hilight(result.decision)} (rating threshold {result.threshold})."""
             )
-            if tenant.user is not None:
-                user = User(tenant.user, tenant.logger, tenant.store)
+            # as a search chooses them: the item's notify, else its marketplace's
+            for user_config in tenant.users_for(result.item, tenant.config.marketplace[name]):
+                user = User(user_config, tenant.logger, tenant.store, account=tenant.name)
                 status = user.notification_status(result.listing)
                 logger.info(
-                    f"""{hilight("[Notify]", "info")} The user: {status.name.lower().replace("_", " ")}."""
+                    f"""{hilight("[Notify]", "info")} User {user.name}: {status.name.lower().replace("_", " ")}."""
                 )
                 if args.notify:
                     await asyncio.to_thread(
@@ -266,9 +323,8 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
 def check_command(args: argparse.Namespace) -> int:
     """Run the pipeline on listings (``aimm check``)."""
     logger = setup_logging(args.verbose, None)
-    args.tenants = [args.tenant] if args.tenant is not None else []
-    engine = _engine(args, logger)
     try:
+        engine = _engine(args, logger)
         return asyncio.run(_check(engine, args, logger))
     except Exception as e:
         logger.error(f"""{hilight("[Check]", "fail")} {e}""")
@@ -280,10 +336,13 @@ def config_options(sub: argparse.ArgumentParser) -> None:
     sub.add_argument(
         "--config",
         "-r",
-        dest="path",
+        dest="layer",
         type=Path,
-        help=f"the base config, or a directory with {CONFIG_NAME} (default: {amm_home / CONFIG_NAME})",
+        metavar="FILE",
+        help=f"a file of your own, laid over {CONFIG_NAME}",
     )
+    # commands take the base config as args.path; the command line has no option for it
+    sub.set_defaults(path=None)
     sub.add_argument("--verbose", "-v", action="store_true", help="show debug messages")
 
 
@@ -310,20 +369,15 @@ def parser() -> argparse.ArgumentParser:
     common = config_options
 
     run = commands.add_parser("run", help="run the monitor")
-    tenant_files(run)
     common(run)
+    run.set_defaults(tenants=[])
     run.set_defaults(func=run_command)
 
     check = commands.add_parser("check", help="run the pipeline on listings, without searching")
     check.add_argument("urls", nargs="+", metavar="URL", help="listing URLs or ids")
     common(check)
+    check.set_defaults(tenants=[])
     check.add_argument("--for", dest="item", help="the item to check them for")
-    check.add_argument(
-        "--tenant",
-        type=Path,
-        metavar="FILE",
-        help="the tenant's file, laid over the base config (default: the base config alone)",
-    )
     check.add_argument("--notify", action="store_true", help="send the listings to the user")
     check.add_argument(
         "--refresh",
