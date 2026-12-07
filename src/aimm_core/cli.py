@@ -1,10 +1,11 @@
 """The command line: ``aimm run``, ``aimm check`` and ``aimm --version``.
 
-``aimm run [FILE...]`` runs an engine on the base config (``--config``, by default
-``~/.aimm/config.toml``) and the given tenants' files, each a tenant named
-after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over the base.
-Without tenants' files, the base config is the one tenant. The SQLite database (``aimm.db``)
-and the log are kept next to the base config.
+``aimm run`` runs an engine on the base config (``--base``, by default
+``~/.aimm/config.toml``). ``--config FILE`` lays your own file over it: the two are one
+configuration. For several users, ``aimm run FILE...`` gives their files instead, each a
+tenant named after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over
+the base within its limits. The SQLite database (``aimm.db``) and the log are kept next to
+the base config.
 
 ``aimm check URL...`` runs the pipeline on listings, as a search would, and says what it would
 decide; nothing is recorded, and nothing is sent unless ``--notify`` asks for it.
@@ -66,7 +67,7 @@ def versions() -> List[Tuple[str, str]]:
 
 
 def base_config(path: Path | None) -> Path:
-    """The base config of ``--config``.
+    """The base config of ``--base``.
 
     The file, ``config.toml`` in a directory, or the default in aimm's home directory (which
     is not made here: a command that writes there makes it, see ``ensure_home``).
@@ -75,6 +76,21 @@ def base_config(path: Path | None) -> Path:
         return amm_home / CONFIG_NAME
     path = path.expanduser().resolve()
     return path / CONFIG_NAME if path.is_dir() else path
+
+
+def layer_file(base: Path | None, layer: Path | None) -> Path | None:
+    """The file of ``--config``, to lay over the base config; None without one.
+
+    Naming the base config itself lays nothing over it. Raises ValueError for a directory.
+    """
+    if layer is None:
+        return None
+    layer = layer.expanduser().resolve()
+    if layer.is_dir():
+        raise ValueError(
+            f"--config names a file of your own; for the folder of {CONFIG_NAME} use --base."
+        )
+    return None if layer == base_config(base).resolve() else layer
 
 
 def log_level(verbose: bool) -> Tuple[int, str | None]:
@@ -125,10 +141,15 @@ def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
 
 
 def open_engine(
-    path: Path | None, tenants: Sequence[Path], logger: logging.Logger, **options: Any
+    path: Path | None,
+    tenants: Sequence[Path],
+    logger: logging.Logger,
+    layer: Path | None = None,
+    **options: Any,
 ) -> "Engine":
-    """The engine of a base config (``--config``) and tenants' files, its database beside it.
+    """The engine of a base config (``--base``), its database beside it.
 
+    Over the base goes the user's own file (``--config``, ``layer``) or tenants' files.
     ``options`` are ``EngineOptions``, e.g. ``open_broken_base=True`` for a web UI.
     """
     from .engine import Engine, EngineOptions, FileSource
@@ -136,7 +157,7 @@ def open_engine(
     base = base_config(path)
     ensure_home(base.parent)
     files = [p.expanduser().resolve() for p in tenants]
-    source = FileSource(base, files, logger=logger)
+    source = FileSource(base, files, logger=logger, layer=layer_file(path, layer))
     engine_options = EngineOptions(
         store_defaults={"path": str(base.parent / DATABASE_NAME)}, **options
     )
@@ -144,7 +165,7 @@ def open_engine(
 
 
 def _engine(args: argparse.Namespace, logger: logging.Logger) -> "Engine":
-    return open_engine(args.path, args.tenants, logger)
+    return open_engine(args.path, args.tenants, logger, layer=args.layer)
 
 
 async def run_engine(engine: "Engine", *also: Awaitable[Any]) -> None:
@@ -178,11 +199,16 @@ def run_command(args: argparse.Namespace) -> int:
     base = base_config(args.path)
     ensure_home(base.parent)
     logger = setup_logging(args.verbose, base.parent)
-    missing = [str(p) for p in args.tenants if not p.expanduser().is_file()]
+    given = [*args.tenants, *([args.layer] if args.layer is not None else [])]
+    missing = [str(p) for p in given if not p.expanduser().exists()]
     if missing:
         logger.error(f"""{hilight("[Config]", "fail")} No such file: {", ".join(missing)}.""")
         return 1
-    engine = _engine(args, logger)
+    try:
+        engine = _engine(args, logger)
+    except ValueError as e:
+        logger.error(f"""{hilight("[Config]", "fail")} {e}""")
+        return 1
     snapshot = engine.source.snapshot()
     if not snapshot.tenants and snapshot.error is None:
         logger.error(
@@ -267,8 +293,8 @@ def check_command(args: argparse.Namespace) -> int:
     """Run the pipeline on listings (``aimm check``)."""
     logger = setup_logging(args.verbose, None)
     args.tenants = [args.tenant] if args.tenant is not None else []
-    engine = _engine(args, logger)
     try:
+        engine = _engine(args, logger)
         return asyncio.run(_check(engine, args, logger))
     except Exception as e:
         logger.error(f"""{hilight("[Check]", "fail")} {e}""")
@@ -280,6 +306,13 @@ def config_options(sub: argparse.ArgumentParser) -> None:
     sub.add_argument(
         "--config",
         "-r",
+        dest="layer",
+        type=Path,
+        metavar="FILE",
+        help=f"a file of your own, laid over {CONFIG_NAME}",
+    )
+    sub.add_argument(
+        "--base",
         dest="path",
         type=Path,
         help=f"the base config, or a directory with {CONFIG_NAME} (default: {amm_home / CONFIG_NAME})",

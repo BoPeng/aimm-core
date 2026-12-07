@@ -340,7 +340,7 @@ from aimm_core.cli import config_options, tenant_files
 def add_command(commands: Any) -> None:
     sub = commands.add_parser("webui", help="run the monitor with its web UI")
     tenant_files(sub)      # FILE... as args.tenants
-    config_options(sub)    # --config (args.path) and --verbose
+    config_options(sub)    # --config (args.layer), --base (args.path) and --verbose
     sub.add_argument("--port", type=int, default=8467, help="the port")
     sub.set_defaults(func=webui_command)
 

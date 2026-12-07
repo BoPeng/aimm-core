@@ -90,7 +90,8 @@ that look values up for you (e.g. `ollama.list_models`, `telegram.find_chat_id`,
 aimm configure              # write ~/.aimm/config.toml in a chat
 aimm run                    # monitor what it describes
 aimm webui                  # the same, with a web UI
-aimm run alice.toml bob.toml  # one user per file, each over config.toml
+aimm run --config mine.toml   # config.toml with your own file over it
+aimm run alice.toml bob.toml  # several users: one per file, each over config.toml
 aimm check URL              # what aimm would decide about a listing
 ```
 
