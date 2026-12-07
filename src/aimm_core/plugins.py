@@ -161,9 +161,7 @@ class ResourcePool:
                 resource.stop()
             except Exception as e:
                 if self.logger:
-                    self.logger.warning(
-                        f"Resource {resource.name} did not stop cleanly: {e}"
-                    )
+                    self.logger.warning(f"Resource {resource.name} did not stop cleanly: {e}")
 
 
 class Provider:
@@ -301,9 +299,7 @@ class Registry(Dict[str, Type[T]]):
                 )
                 continue
             if not (isinstance(cls, type) and issubclass(cls, self.base)):
-                self.errors[entry.name] = (
-                    f"{entry.value} is not a {self.base.__name__} class"
-                )
+                self.errors[entry.name] = f"{entry.value} is not a {self.base.__name__} class"
                 continue
             dict.__setitem__(self, entry.name, cls)
 
@@ -364,8 +360,7 @@ class Registry(Dict[str, Type[T]]):
     def missing_message(self: "Registry") -> str:
         """What to tell a user whose aimm has no provider of this family."""
         broken = "".join(
-            f" The {name} plugin failed to load: {e}."
-            for name, e in self.errors.items()
+            f" The {name} plugin failed to load: {e}." for name, e in self.errors.items()
         )
         return (
             f"No {self.noun} is installed. {self.nouns.capitalize()} are plugins: install one "
@@ -379,8 +374,12 @@ class Registry(Dict[str, Type[T]]):
             return f"{what} could not be loaded: {self.errors[provider]}."
         if not len(self):
             return f"{what} is not installed. {self.missing_message()}"
-        install = f"Install its plugin (pip install {self.packages.get(provider, f'aimm-{provider}')})."
-        return f"{what} is not installed; the installed {self.nouns} are {', '.join(self)}. {install}"
+        install = (
+            f"Install its plugin (pip install {self.packages.get(provider, f'aimm-{provider}')})."
+        )
+        return (
+            f"{what} is not installed; the installed {self.nouns} are {', '.join(self)}. {install}"
+        )
 
     def resolve(
         self: "Registry", name: str, section: Mapping[str, Any], check: bool = True
@@ -397,9 +396,7 @@ class Registry(Dict[str, Type[T]]):
         provider = section.get(self.type_key)
         if provider is not None and provider != "":
             if not isinstance(provider, str):
-                raise ValueError(
-                    f"{self.label} {hilight(name)} {self.type_key} must be a string."
-                )
+                raise ValueError(f"{self.label} {hilight(name)} {self.type_key} must be a string.")
             provider = provider.strip().lower()
             if check and provider not in self:
                 raise ValueError(self.unknown_message(name, provider))

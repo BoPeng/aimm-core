@@ -344,10 +344,7 @@ class _Format:
         return text
 
     def listing(
-        self: "_Format",
-        listing: DigestListing,
-        with_comment: bool,
-        title_length: int = 0,
+        self: "_Format", listing: DigestListing, with_comment: bool, title_length: int = 0
     ) -> str:
         rating = f"[{listing.rating}] " if listing.rating is not None else ""
         title = _shorten(listing.title, title_length) if title_length else listing.title
@@ -431,19 +428,10 @@ def _phone_summaries(digest: Digest, f: _Format, totals: str) -> str:
             # the AI could not summarize it: its counts, matches and updates instead
             block = [f.bold(item.name) + f.text(": " + _counts(item))]
             block.extend(
-                _listings(
-                    f,
-                    "Matches",
-                    item.notified,
-                    PHONE_ENTRIES,
-                    False,
-                    PHONE_TITLE_LENGTH,
-                )
+                _listings(f, "Matches", item.notified, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH)
             )
             block.extend(
-                _listings(
-                    f, "Updates", item.updates, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH
-                )
+                _listings(f, "Updates", item.updates, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH)
             )
             blocks.append((block, 1))
             continue
@@ -452,9 +440,7 @@ def _phone_summaries(digest: Digest, f: _Format, totals: str) -> str:
         if best is not None:
             title = _shorten(best.title, PHONE_TITLE_LENGTH)
             if f.fmt == "html":
-                block.append(
-                    f'<a href="{html.escape(best.url)}">{html.escape(title)}</a>'
-                )
+                block.append(f'<a href="{html.escape(best.url)}">{html.escape(title)}</a>')
             elif f.fmt == "markdown":
                 block.append(f"[{f.text(title)}]({best.url})")
             else:
@@ -464,16 +450,10 @@ def _phone_summaries(digest: Digest, f: _Format, totals: str) -> str:
         blocks.append(([f.text(quiet_line(quiet, digest))], len(quiet)))
     for n, (block, _) in enumerate(blocks):
         left = sum(size for _, size in blocks[n + 1 :])
-        more = (
-            [f.text(f"…and {count_of(left, 'more item')}{digest.more_where}")]
-            if left
-            else []
-        )
+        more = [f.text(f"…and {count_of(left, 'more item')}{digest.more_where}")] if left else []
         if len(f.newline.join(lines + block + more)) > PHONE_MAX_LENGTH:
             rest = left + blocks[n][1]
-            lines.append(
-                f.text(f"…and {count_of(rest, 'more item')}{digest.more_where}")
-            )
+            lines.append(f.text(f"…and {count_of(rest, 'more item')}{digest.more_where}"))
             break
         lines.extend(block)
     return f.newline.join(lines)
@@ -493,27 +473,16 @@ def _phone_digest(digest: Digest, f: _Format) -> str:
     # the listings of a marketplace shown apart (display_separately) are listed on their own
     mixed = [x for x in total.notified if not x.separate]
     if mixed:
-        lines.extend(
-            _listings(f, "Top matches", mixed, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH)
-        )
+        lines.extend(_listings(f, "Top matches", mixed, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH))
     elif not total.notified:
         lines.append(f.text(no_matches(digest)))
     for item in digest.items:
         if item.separate:
             lines.extend(
-                _listings(
-                    f,
-                    item.name,
-                    item.notified,
-                    PHONE_ENTRIES,
-                    False,
-                    PHONE_TITLE_LENGTH,
-                )
+                _listings(f, item.name, item.notified, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH)
             )
     updates = [x for x in total.updates if not x.separate]
-    lines.extend(
-        _listings(f, "Updates", updates, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH)
-    )
+    lines.extend(_listings(f, "Updates", updates, PHONE_ENTRIES, False, PHONE_TITLE_LENGTH))
     return f.newline.join(lines)
 
 
@@ -528,11 +497,7 @@ def render_phone_digest(digest: Digest, fmt: str = "plain_text") -> str:
         return message
     # very long prices or links: cutting HTML or Markdown can leave a tag or a link open
     message = _phone_digest(digest, _Format("plain_text"))
-    return (
-        message
-        if len(message) <= PHONE_MAX_LENGTH
-        else message[: PHONE_MAX_LENGTH - 1] + "…"
-    )
+    return message if len(message) <= PHONE_MAX_LENGTH else message[: PHONE_MAX_LENGTH - 1] + "…"
 
 
 def render_full_digest(digest: Digest) -> str:
@@ -577,9 +542,7 @@ def digest_channels(user_config: Any) -> Dict[str, "NotificationConfig"]:
 
 def digest_times(user_config: Any) -> List[str]:
     """The times (HH:MM) at which the user's digest channels are due, each once."""
-    return sorted(
-        {c.digest_at for c in digest_channels(user_config).values() if c.digest_at}
-    )
+    return sorted({c.digest_at for c in digest_channels(user_config).values() if c.digest_at})
 
 
 def send_digest(
@@ -659,9 +622,7 @@ def pending_digest_windows(
             continue
         if last >= until:
             continue
-        windows.setdefault((max(float(last), until - MAX_CATCH_UP), until), []).append(
-            name
-        )
+        windows.setdefault((max(float(last), until - MAX_CATCH_UP), until), []).append(name)
     return windows
 
 

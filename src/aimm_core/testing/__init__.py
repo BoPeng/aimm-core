@@ -34,12 +34,7 @@ from ..marketplaces.base import (
     option,
     resolve_option,
 )
-from ..notification import (
-    CHANNEL,
-    RECIPIENT,
-    PushNotificationConfig,
-    notification_field,
-)
+from ..notification import CHANNEL, RECIPIENT, PushNotificationConfig, notification_field
 from ..seller import Seller
 from .memory_store import MemoryStore
 
@@ -122,18 +117,14 @@ class DemoMarketplace(Marketplace[DemoMarketplaceConfig, DemoItemConfig]):
         self.calls: List[str] = []
 
     @classmethod
-    def get_config(
-        cls: Type["DemoMarketplace"], **kwargs: Any
-    ) -> DemoMarketplaceConfig:
+    def get_config(cls: Type["DemoMarketplace"], **kwargs: Any) -> DemoMarketplaceConfig:
         return DemoMarketplaceConfig(**kwargs)
 
     @classmethod
     def get_item_config(cls: Type["DemoMarketplace"], **kwargs: Any) -> DemoItemConfig:
         return DemoItemConfig(**kwargs)
 
-    def search_pages(
-        self: "DemoMarketplace", item_config: DemoItemConfig
-    ) -> List[SearchPage]:
+    def search_pages(self: "DemoMarketplace", item_config: DemoItemConfig) -> List[SearchPage]:
         cities = resolve_option("search_city", item_config, self.config) or [""]
         return [
             SearchPage(
@@ -171,9 +162,7 @@ class DemoMarketplace(Marketplace[DemoMarketplaceConfig, DemoItemConfig]):
         return details, False
 
     def read_seller_profile(
-        self: "DemoMarketplace",
-        seller_id: str,
-        item_config: DemoItemConfig | None = None,
+        self: "DemoMarketplace", seller_id: str, item_config: DemoItemConfig | None = None
     ) -> Seller:
         self.calls.append(f"seller {seller_id}")
         if seller_id not in self.sellers:
@@ -213,9 +202,7 @@ class DemoAI(AIBackend):
     config_class = DemoAIConfig
     default_model = "demo-model"
 
-    def __init__(
-        self: "DemoAI", config: AIConfig, logger: Logger | None = None
-    ) -> None:
+    def __init__(self: "DemoAI", config: AIConfig, logger: Logger | None = None) -> None:
         super().__init__(config, logger)
         # what the service answers, in order: a text, or an exception to raise; then the
         # default answer

@@ -32,9 +32,7 @@ def _config(tmp_path: Path, items: str) -> Config:
     return Config([path])
 
 
-def test_an_item_without_marketplace_is_searched_in_every_marketplace(
-    tmp_path: Path,
-) -> None:
+def test_an_item_without_marketplace_is_searched_in_every_marketplace(tmp_path: Path) -> None:
     config = _config(tmp_path, '[item.bike]\nsearch_phrases = "bike"\n')
     targets = config.item_targets["bike"]
     assert list(targets) == ["houston", "dallas"]
@@ -69,25 +67,14 @@ def test_an_item_names_its_marketplaces(
         ("3", "a marketplace name or a list"),
     ],
 )
-def test_an_item_names_existing_marketplaces(
-    tmp_path: Path, marketplace: str, error: str
-) -> None:
+def test_an_item_names_existing_marketplaces(tmp_path: Path, marketplace: str, error: str) -> None:
     with pytest.raises(ValueError, match=error):
-        _config(
-            tmp_path,
-            f'[item.bike]\nsearch_phrases = "bike"\nmarketplace = {marketplace}\n',
-        )
+        _config(tmp_path, f'[item.bike]\nsearch_phrases = "bike"\nmarketplace = {marketplace}\n')
 
 
-def test_an_item_of_several_marketplaces_cannot_set_its_own_location(
-    tmp_path: Path,
-) -> None:
-    with pytest.raises(
-        ValueError, match="sets search_city but is searched in marketplaces"
-    ):
-        _config(
-            tmp_path, '[item.bike]\nsearch_phrases = "bike"\nsearch_city = "austin"\n'
-        )
+def test_an_item_of_several_marketplaces_cannot_set_its_own_location(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="sets search_city but is searched in marketplaces"):
+        _config(tmp_path, '[item.bike]\nsearch_phrases = "bike"\nsearch_city = "austin"\n')
     # with one marketplace it can
     config = _config(
         tmp_path,
@@ -136,9 +123,7 @@ def _mixed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extra: str) -> Confi
 
 
 def test_an_option_a_marketplace_does_not_have_is_an_error(tmp_path: Path) -> None:
-    with pytest.raises(
-        ValueError, match="sets colour, which demo marketplaces do not have"
-    ):
+    with pytest.raises(ValueError, match="sets colour, which demo marketplaces do not have"):
         _config(
             tmp_path,
             '[marketplace.austin]\nsearch_city = "austin"\ncolour = "red"\n'
@@ -153,9 +138,7 @@ def test_an_option_only_some_marketplaces_have_is_used_where_it_exists(
 ) -> None:
     with pytest.warns(UserWarning, match="category not used in marketplace plain"):
         config = _mixed(
-            tmp_path,
-            monkeypatch,
-            '[item.bike]\nsearch_phrases = "bike"\ncategory = "bikes"\n',
+            tmp_path, monkeypatch, '[item.bike]\nsearch_phrases = "bike"\ncategory = "bikes"\n'
         )
     targets = config.item_targets["bike"]
     assert targets["demo"].category == "bikes"  # type: ignore[attr-defined]
@@ -167,14 +150,8 @@ def test_an_option_only_some_marketplaces_have_is_used_where_it_exists(
 def test_an_option_no_marketplace_of_the_item_has_is_an_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with pytest.raises(
-        ValueError, match="sets colour, which demo and plain marketplaces"
-    ):
-        _mixed(
-            tmp_path,
-            monkeypatch,
-            '[item.bike]\nsearch_phrases = "bike"\ncolour = "red"\n',
-        )
+    with pytest.raises(ValueError, match="sets colour, which demo and plain marketplaces"):
+        _mixed(tmp_path, monkeypatch, '[item.bike]\nsearch_phrases = "bike"\ncolour = "red"\n')
 
 
 # ------------------------------------------------------------------ regions
@@ -235,9 +212,7 @@ def test_regions_are_for_marketplaces_that_support_them(
     config = _regional(tmp_path, monkeypatch, '[item.bike]\nsearch_phrases = "bike"\n')
     assert config.marketplace["regional"].search_city == ["houston", "dallas"]
     # a marketplace that cannot use regions
-    with pytest.raises(
-        ValueError, match=r"demo marketplaces cannot use \[region\.\*\] sections"
-    ):
+    with pytest.raises(ValueError, match=r"demo marketplaces cannot use \[region\.\*\] sections"):
         _regional(
             tmp_path,
             monkeypatch,
@@ -245,9 +220,7 @@ def test_regions_are_for_marketplaces_that_support_them(
             '[item.bike]\nsearch_phrases = "bike"\nmarketplace = "regional"\n',
         )
     # an item searched in one
-    with pytest.raises(
-        ValueError, match=r"marketplace demo cannot use \[region\.\*\] sections"
-    ):
+    with pytest.raises(ValueError, match=r"marketplace demo cannot use \[region\.\*\] sections"):
         _regional(
             tmp_path,
             monkeypatch,

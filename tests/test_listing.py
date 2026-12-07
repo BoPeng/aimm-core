@@ -25,9 +25,7 @@ def test_the_hash_ignores_what_changes_between_searches() -> None:
 
 def test_how_much_is_known_about_the_seller() -> None:
     assert demo_listing("1").seller_state == ""
-    assert (
-        demo_listing("1", seller_info={"seller": {"id": "9"}}).seller_state == "listing"
-    )
+    assert demo_listing("1", seller_info={"seller": {"id": "9"}}).seller_state == "listing"
     checked = {"seller": {"id": "9", "profile_checked": True}}
     assert demo_listing("1", seller_info=checked).seller_state == "profile"
 
@@ -53,17 +51,10 @@ def test_cached_details_older_than_a_max_age_are_not_used() -> None:
     demo_listing("1").to_cache("https://demo.example/item/1", store.shared)
     store.clock = lambda: 1100.0
     assert Listing.from_cache("https://demo.example/item/1", store.shared, max_age=200)
-    assert (
-        Listing.from_cache("https://demo.example/item/1", store.shared, max_age=50)
-        is None
-    )
+    assert Listing.from_cache("https://demo.example/item/1", store.shared, max_age=50) is None
 
 
-def test_a_cached_value_of_another_shape_is_not_a_listing(
-    aimm_cache: StoreScope,
-) -> None:
-    aimm_cache.set(
-        ("listing-details", "https://demo.example/item/2"), {"title": "only"}
-    )
+def test_a_cached_value_of_another_shape_is_not_a_listing(aimm_cache: StoreScope) -> None:
+    aimm_cache.set(("listing-details", "https://demo.example/item/2"), {"title": "only"})
     assert Listing.from_cache("https://demo.example/item/2", aimm_cache) is None
     assert Listing.from_cache("https://demo.example/item/3", aimm_cache) is None

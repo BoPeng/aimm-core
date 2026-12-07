@@ -91,9 +91,7 @@ class EvaluationRecord:
         )
 
     @classmethod
-    def from_dict(
-        cls: type["EvaluationRecord"], value: Dict[str, Any]
-    ) -> "EvaluationRecord":
+    def from_dict(cls: type["EvaluationRecord"], value: Dict[str, Any]) -> "EvaluationRecord":
         """Build a record from a cached dict, tolerating missing or extra keys."""
         names = {f.name: f for f in fields(cls)}
         values: Dict[str, Any] = dict.fromkeys(names, "")
@@ -200,14 +198,7 @@ def record_seen(
     """
     now = store.now() if now is None else now
     return update_evaluation(
-        store,
-        marketplace,
-        listing_id,
-        item,
-        price=price,
-        last_seen=now,
-        now=now,
-        days=days,
+        store, marketplace, listing_id, item, price=price, last_seen=now, now=now, days=days
     )
 
 
@@ -221,13 +212,7 @@ def record_evaluation(
     try:
         old = _load(store, record.marketplace, record.id, record.item)
         if old is not None:
-            for name in (
-                "previous_price",
-                "price_changed",
-                "state",
-                "state_changed",
-                "checked",
-            ):
+            for name in ("previous_price", "price_changed", "state", "state_changed", "checked"):
                 setattr(record, name, getattr(old, name))
             new_price, record.price = record.price, old.price
             apply_price(record, new_price, record.time)
@@ -280,9 +265,7 @@ def iter_evaluations(
         except KeyboardInterrupt:
             raise
         except Exception:
-            logger.debug(
-                "Skipping malformed evaluation record %r", value, exc_info=True
-            )
+            logger.debug("Skipping malformed evaluation record %r", value, exc_info=True)
             continue
         if record.time < cutoff:
             continue

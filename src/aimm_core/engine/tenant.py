@@ -15,12 +15,7 @@ from ..ai import ai_backend_class
 from ..config import Config
 from ..control import MonitorControl
 from ..marketplaces import marketplace_class
-from ..marketplaces.base import (
-    ItemConfig,
-    Marketplace,
-    MarketplaceConfig,
-    resolve_option,
-)
+from ..marketplaces.base import ItemConfig, Marketplace, MarketplaceConfig, resolve_option
 from ..store import StoreScope
 from ..user import UserConfig
 from ..utils import Counter, hash_dict, hilight
@@ -52,9 +47,7 @@ class Tenant:
         return self.config.monitor.evaluation_history_days
 
     def handle_keys(self: "Tenant") -> set:
-        return {h.key for h in self.marketplaces.values()} | {
-            h.key for _, h in self.ais
-        }
+        return {h.key for h in self.marketplaces.values()} | {h.key for _, h in self.ais}
 
     # --- what the tenant searches -------------------------------------------------------------
 
@@ -95,15 +88,10 @@ class Tenant:
         return None
 
     @staticmethod
-    def target_hash(
-        item_config: ItemConfig, marketplace_config: MarketplaceConfig
-    ) -> str:
+    def target_hash(item_config: ItemConfig, marketplace_config: MarketplaceConfig) -> str:
         """What an item's search depends on: a change makes its timer fire at once."""
         return hash_dict(
-            {
-                "item": section_hash(item_config),
-                "marketplace": section_hash(marketplace_config),
-            }
+            {"item": section_hash(item_config), "marketplace": section_hash(marketplace_config)}
         )
 
     def agents(
@@ -134,9 +122,7 @@ class Tenant:
             cls = marketplace_class(marketplace_config)
 
             def make_marketplace(
-                cls: type = cls,
-                name: str = name,
-                config: MarketplaceConfig = marketplace_config,
+                cls: type = cls, name: str = name, config: MarketplaceConfig = marketplace_config
             ) -> Marketplace:
                 instance = cls(name, logger)
                 instance.configure(config)
@@ -154,9 +140,7 @@ class Tenant:
                     "ai",
                     ai_cls,
                     ai_config,
-                    lambda cls=ai_cls, config=ai_config: cls(
-                        config=config, logger=logger
-                    ),
+                    lambda cls=ai_cls, config=ai_config: cls(config=config, logger=logger),
                     self.name,
                 )
             except Exception as e:

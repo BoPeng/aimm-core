@@ -44,9 +44,7 @@ def pager(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(supported_channels, "pager", PagerChannel)  # type: ignore[arg-type]
 
 
-def test_a_user_names_who_receives(
-    pager: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_user_names_who_receives(pager: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MY_CHAT", "42")
     user = user_section(
         "me",
@@ -80,10 +78,7 @@ def test_the_options_of_the_installed_channels(pager: None) -> None:
     [
         ({"demo_token": "t"}, "sets demo_token: a user names who receives"),
         ({"digest_at": "08:00"}, "the digest .digest_at., belong in email"),
-        (
-            {"color": "red"},
-            "has no option color: no installed notification channel has it",
-        ),
+        ({"color": "red"}, "has no option color: no installed notification channel has it"),
         (
             {"notify_with": [1]},
             "notify_with must be a list of email or notification section names",
@@ -93,9 +88,7 @@ def test_the_options_of_the_installed_channels(pager: None) -> None:
         ({"max_retries": "many"}, "max_retries must be an integer"),
     ],
 )
-def test_wrong_users_are_errors(
-    pager: None, values: Dict[str, Any], error: str
-) -> None:
+def test_wrong_users_are_errors(pager: None, values: Dict[str, Any], error: str) -> None:
     with pytest.raises(ValueError, match=error):
         user_section("me", values)
 
@@ -129,10 +122,7 @@ def test_what_was_sent_to_a_user_is_remembered(
     listing.description = "changed"
     assert user.notification_status(listing) == NotificationStatus.LISTING_CHANGED
     # a listing as a search page shows it: only its price is compared
-    assert (
-        user.notification_status(listing, compare_hash=False)
-        == NotificationStatus.EXPIRED
-    )
+    assert user.notification_status(listing, compare_hash=False) == NotificationStatus.EXPIRED
 
 
 def test_a_disabled_user_is_not_notified(tenant_store: StoreScope) -> None:

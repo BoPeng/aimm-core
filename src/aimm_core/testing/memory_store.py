@@ -39,9 +39,7 @@ class MemoryStore(Store):
         # (tenant, key) -> entry
         self._cache: Dict[Tuple[str, str], _Entry] = {}
         # (tenant, marketplace, listing id, item) -> (record as JSON, expire_at)
-        self._evaluations: Dict[Tuple[str, str, str, str], Tuple[str, float | None]] = (
-            {}
-        )
+        self._evaluations: Dict[Tuple[str, str, str, str], Tuple[str, float | None]] = {}
         self._jobs: Dict[int, _Job] = {}
         self._ids = itertools.count(1)
         self._schedule: Dict[Tuple[str, str], float] = {}
@@ -55,9 +53,7 @@ class MemoryStore(Store):
     def cache_get(self: "MemoryStore", tenant: str, key: str) -> Any:
         with self._lock:
             entry = self._cache.get((tenant, key))
-            return (
-                loads(entry.value) if entry is not None and self._live(entry) else None
-            )
+            return loads(entry.value) if entry is not None and self._live(entry) else None
 
     def cache_set(
         self: "MemoryStore",
@@ -115,19 +111,13 @@ class MemoryStore(Store):
         )
 
     def cache_items(
-        self: "MemoryStore",
-        tenant: str,
-        *,
-        prefix: str | None = None,
-        tag: str | None = None,
+        self: "MemoryStore", tenant: str, *, prefix: str | None = None, tag: str | None = None
     ) -> List[Tuple[str, Any]]:
         with self._lock:
             return sorted(
                 (key, loads(entry.value))
                 for (t, key), entry in self._cache.items()
-                if t == tenant
-                and self._live(entry)
-                and self._matches(key, entry, prefix, tag)
+                if t == tenant and self._live(entry) and self._matches(key, entry, prefix, tag)
             )
 
     def cache_evict(
@@ -157,9 +147,7 @@ class MemoryStore(Store):
             for k in doomed:
                 del self._cache[k]
             records = [
-                k
-                for k, (_, at) in self._evaluations.items()
-                if at is not None and at <= now
+                k for k, (_, at) in self._evaluations.items() if at is not None and at <= now
             ]
             for r in records:
                 del self._evaluations[r]
@@ -183,12 +171,7 @@ class MemoryStore(Store):
         *,
         expire_at: float | None = None,
     ) -> None:
-        key = (
-            tenant,
-            str(record["marketplace"]),
-            str(record["id"]),
-            str(record["item"]),
-        )
+        key = (tenant, str(record["marketplace"]), str(record["id"]), str(record["item"]))
         with self._lock:
             self._evaluations[key] = (dumps(dict(record)), expire_at)
 
@@ -252,8 +235,7 @@ class MemoryStore(Store):
     ) -> int:
         with self._lock:
             found = self._records(
-                tenant,
-                {"marketplace": marketplace, "listing_id": listing_id, "item": item},
+                tenant, {"marketplace": marketplace, "listing_id": listing_id, "item": item}
             )
             doomed = [
                 key
@@ -424,9 +406,7 @@ class MemoryStore(Store):
                 ),
                 key=self._order,
             )
-            return [
-                replace(j.entry, payload=loads(dumps(j.entry.payload))) for j in jobs
-            ]
+            return [replace(j.entry, payload=loads(dumps(j.entry.payload))) for j in jobs]
 
     def queue_purge(
         self: "MemoryStore",
@@ -453,19 +433,13 @@ class MemoryStore(Store):
         with self._lock:
             return self._schedule.get((tenant, timer))
 
-    def schedule_set(
-        self: "MemoryStore", tenant: str, timer: str, next_run: float
-    ) -> None:
+    def schedule_set(self: "MemoryStore", tenant: str, timer: str, next_run: float) -> None:
         with self._lock:
             self._schedule[(tenant, timer)] = float(next_run)
 
-    def schedule_delete(
-        self: "MemoryStore", tenant: str, timer: str | None = None
-    ) -> None:
+    def schedule_delete(self: "MemoryStore", tenant: str, timer: str | None = None) -> None:
         with self._lock:
-            for key in [
-                k for k in self._schedule if k[0] == tenant and timer in (None, k[1])
-            ]:
+            for key in [k for k in self._schedule if k[0] == tenant and timer in (None, k[1])]:
                 del self._schedule[key]
 
     # --- state --------------------------------------------------------------------------------

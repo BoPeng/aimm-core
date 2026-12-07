@@ -59,10 +59,7 @@ def test_port_465_uses_tls_from_the_start(smtp: FakeSMTPServer) -> None:
 
 def test_the_defaults_of_server_username_and_sender(smtp: FakeSMTPServer) -> None:
     config = EmailNotificationConfig(
-        name="mail",
-        email=["me@example.org"],
-        smtp_password=PASSWORD,
-        smtp_username="relay-user",
+        name="mail", email=["me@example.org"], smtp_password=PASSWORD, smtp_username="relay-user"
     )
     # the username is not an address: the sender is the first recipient
     assert config.sender() == "me@example.org"
@@ -92,10 +89,7 @@ def test_errors_never_show_the_password(
     logger = logging.getLogger("test")
     caplog.set_level(logging.DEBUG)
     smtp.fail_send = [smtplib.SMTPDataError(554, f"rejected {PASSWORD}".encode())] * 2
-    assert (
-        channel(max_retries=2).send_message_with_retry("Hi", "text", logger=logger)
-        is False
-    )
+    assert channel(max_retries=2).send_message_with_retry("Hi", "text", logger=logger) is False
     assert len(smtp.connections) == 2
     assert "Max retries reached" in caplog.text and "rejected ***" in caplog.text
     assert PASSWORD not in caplog.text
@@ -107,10 +101,7 @@ def test_a_refused_login_is_not_retried(
     smtp.fail_login = True
     logger = logging.getLogger("test")
     caplog.set_level(logging.DEBUG)
-    assert (
-        channel(max_retries=3).send_message_with_retry("Hi", "text", logger=logger)
-        is False
-    )
+    assert channel(max_retries=3).send_message_with_retry("Hi", "text", logger=logger) is False
     assert len(smtp.connections) == 1
     assert "refused to log in as me@example.com" in caplog.text
     assert PASSWORD not in caplog.text
@@ -152,12 +143,7 @@ demo_chat = "c"
     full = digest()
     for n in range(30):
         full.items.append(
-            ItemDigest(
-                name=f"item {n}",
-                searches=1,
-                excluded={"x": 1},
-                summary="Quiet day. " * 5,
-            )
+            ItemDigest(name=f"item {n}", searches=1, excluded={"x": 1}, summary="Quiet day. " * 5)
         )
     assert send_digest(config.user, full) == {"email.mail": True, "phone": True}
     assert len(smtp.messages) == 1

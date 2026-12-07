@@ -51,31 +51,13 @@ def test_a_region_lists_places_with_a_radius_name_and_currency() -> None:
     ("values", "error"),
     [
         ({"search_city": [1.5]}, "search_city must be a list of strings or of tables"),
-        (
-            {"search_city": [{"demo": 1.5}]},
-            "search_city must be a list of strings or of tables",
-        ),
-        (
-            {"search_city": ["a", "b"], "radius": [1]},
-            "radius .* must be an integer or a list",
-        ),
-        (
-            {"search_city": ["a"], "radius": ["far"]},
-            "radius must be an integer or a list",
-        ),
+        ({"search_city": [{"demo": 1.5}]}, "search_city must be a list of strings or of tables"),
+        ({"search_city": ["a", "b"], "radius": [1]}, "radius .* must be an integer or a list"),
+        ({"search_city": ["a"], "radius": ["far"]}, "radius must be an integer or a list"),
         ({"search_city": ["a"], "city_name": ["A", "B"]}, "must be the same length"),
-        (
-            {"search_city": ["a"], "city_name": [1]},
-            "city_name must be a list of strings",
-        ),
-        (
-            {"search_city": ["a"], "currency": "Doubloons"},
-            "currency Doubloons is not recognized",
-        ),
-        (
-            {"search_city": ["a"], "currency": ["USD", "EUR"]},
-            "currency .* must be the same",
-        ),
+        ({"search_city": ["a"], "city_name": [1]}, "city_name must be a list of strings"),
+        ({"search_city": ["a"], "currency": "Doubloons"}, "currency Doubloons is not recognized"),
+        ({"search_city": ["a"], "currency": ["USD", "EUR"]}, "currency .* must be the same"),
     ],
 )
 def test_wrong_regions_are_errors(values: Dict[str, Any], error: str) -> None:
@@ -84,9 +66,7 @@ def test_wrong_regions_are_errors(values: Dict[str, Any], error: str) -> None:
 
 
 def test_a_section_searches_the_places_of_its_regions(regions: None) -> None:
-    cfg = Config.from_dict(
-        _config(marketplace={"demo": {"search_region": ["texas", "gulf"]}})
-    )
+    cfg = Config.from_dict(_config(marketplace={"demo": {"search_region": ["texas", "gulf"]}}))
     market = cfg.marketplace["demo"]
     # its own type's value of a place given by type; a place of two regions once
     assert market.search_city == ["houston", "dal", "galveston"]
@@ -101,9 +81,7 @@ def test_an_items_region_replaces_its_own_cities(regions: None) -> None:
     assert cfg.item["bike"].search_city == ["houston", "galveston"]
 
 
-def test_a_place_without_a_value_for_the_sections_type_is_an_error(
-    regions: None,
-) -> None:
+def test_a_place_without_a_value_for_the_sections_type_is_an_error(regions: None) -> None:
     data = _config(marketplace={"demo": {"search_region": "far"}})
     data["region"]["far"] = {"search_city": [{"other": "x"}]}
     with pytest.raises(ValueError, match="has no demo value for"):
@@ -113,10 +91,7 @@ def test_a_place_without_a_value_for_the_sections_type_is_an_error(
 def test_a_disabled_region_adds_no_place(regions: None) -> None:
     data = _config(marketplace={"demo": {"search_region": ["gulf", "texas"]}})
     data["region"]["texas"]["enabled"] = False
-    assert Config.from_dict(data).marketplace["demo"].search_city == [
-        "houston",
-        "galveston",
-    ]
+    assert Config.from_dict(data).marketplace["demo"].search_city == ["houston", "galveston"]
 
 
 def test_an_unknown_region_is_an_error(regions: None) -> None:
@@ -131,16 +106,12 @@ def test_a_marketplace_without_regions_rejects_search_region(kind: str) -> None:
         if kind == "marketplace"
         else {"item": {"bike": {"search_phrases": "bike", "search_region": "gulf"}}}
     )
-    with pytest.raises(
-        ValueError, match=r"search_region, but .*cannot use \[region\.\*\]"
-    ):
+    with pytest.raises(ValueError, match=r"search_region, but .*cannot use \[region\.\*\]"):
         Config.from_dict(_config(**sections))
 
 
 def test_an_item_needs_a_place_to_search() -> None:
-    with pytest.raises(
-        ValueError, match="No search_city or search_region is specified for bike"
-    ):
+    with pytest.raises(ValueError, match="No search_city or search_region is specified for bike"):
         Config.from_dict(_config())
     data = _config(marketplace={"demo": {"search_city": "houston"}})
     assert Config.from_dict(data).item["bike"].search_city is None

@@ -72,9 +72,7 @@ class Timer:
     # what the job it starts needs (item and marketplace, user, ...)
     payload: Dict[str, Any] = field(default_factory=dict)
     # computes the next run from the time it fired
-    next_run: Callable[[float], float] = field(
-        default=lambda now: now + 3600, repr=False
-    )
+    next_run: Callable[[float], float] = field(default=lambda now: now + 3600, repr=False)
     # a hash of what the timer depends on: a timer whose config changed fires at once
     config_hash: str = ""
 
@@ -230,9 +228,7 @@ class Schedule:
 
     def release(self: "Schedule", now: float, tenant: str | None = None) -> List[Timer]:
         """Make the held timers (of a tenant) due at ``now``; the timers released."""
-        released = [
-            t for t in self.held.values() if tenant is None or t.tenant == tenant
-        ]
+        released = [t for t in self.held.values() if tenant is None or t.tenant == tenant]
         for timer in released:
             self.add(timer, now)
         return released
@@ -256,14 +252,10 @@ class Quotas:
         return int(now // quota.period)
 
     def used(self: "Quotas", quota: Quota, market_type: str, now: float) -> int:
-        value = self.store.get(
-            ("quota", self.key(quota, market_type), self._window(quota, now))
-        )
+        value = self.store.get(("quota", self.key(quota, market_type), self._window(quota, now)))
         return int(value or 0)
 
-    def spend(
-        self: "Quotas", quota: Quota, market_type: str, now: float, calls: int = 1
-    ) -> int:
+    def spend(self: "Quotas", quota: Quota, market_type: str, now: float, calls: int = 1) -> int:
         """Count calls; the number used in the period so far."""
         return self.store.incr(
             ("quota", self.key(quota, market_type), self._window(quota, now)),

@@ -103,31 +103,17 @@ def setup_logging(verbose: bool, log_dir: Path | None) -> logging.Logger:
     level, warning = log_level(verbose)
     handlers: List[logging.Handler] = [
         RichHandler(
-            markup=True,
-            rich_tracebacks=True,
-            show_path=level == logging.DEBUG,
-            level=level,
+            markup=True, rich_tracebacks=True, show_path=level == logging.DEBUG, level=level
         )
     ]
     if log_dir is not None and log_dir.is_dir():
         handlers.append(
             RotatingFileHandler(
-                log_dir / LOG_NAME,
-                encoding="utf-8",
-                maxBytes=1024 * 1024,
-                backupCount=5,
+                log_dir / LOG_NAME, encoding="utf-8", maxBytes=1024 * 1024, backupCount=5
             )
         )
-    logging.basicConfig(
-        level="DEBUG", format="%(message)s", handlers=handlers, force=True
-    )
-    for name in (
-        "asyncio",
-        "httpcore.connection",
-        "httpcore.http11",
-        "httpx",
-        "urllib3",
-    ):
+    logging.basicConfig(level="DEBUG", format="%(message)s", handlers=handlers, force=True)
+    for name in ("asyncio", "httpcore.connection", "httpcore.http11", "httpx", "urllib3"):
         logging.getLogger(name).setLevel(logging.ERROR)
     logger = logging.getLogger("aimm")
     logger.info(
@@ -194,9 +180,7 @@ def run_command(args: argparse.Namespace) -> int:
     logger = setup_logging(args.verbose, base.parent)
     missing = [str(p) for p in args.tenants if not p.expanduser().is_file()]
     if missing:
-        logger.error(
-            f"""{hilight("[Config]", "fail")} No such file: {", ".join(missing)}."""
-        )
+        logger.error(f"""{hilight("[Config]", "fail")} No such file: {", ".join(missing)}.""")
         return 1
     engine = _engine(args, logger)
     snapshot = engine.source.snapshot()
@@ -215,9 +199,7 @@ def run_command(args: argparse.Namespace) -> int:
     return 0
 
 
-async def _check(
-    engine: "Engine", args: argparse.Namespace, logger: logging.Logger
-) -> int:
+async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Logger) -> int:
     from rich.pretty import pretty_repr
 
     from .engine import check_listing
@@ -242,8 +224,7 @@ async def _check(
             found = [
                 (name, handle)
                 for name, handle in tenant.marketplaces.items()
-                if name in tenant.config.item_targets[item]
-                and handle.instance.listing_id(url)
+                if name in tenant.config.item_targets[item] and handle.instance.listing_id(url)
             ]
             if not found:
                 logger.error(
@@ -252,9 +233,7 @@ async def _check(
                 return 1
             name, handle = found[0]
             listing_url = handle.instance.listing_url(handle.instance.listing_id(url))
-            result = await check_listing(
-                engine, tenant, listing_url, item, name, args.refresh
-            )
+            result = await check_listing(engine, tenant, listing_url, item, name, args.refresh)
             logger.info(
                 f"""{hilight("[Retrieve]", "succ")} Details of the item: {pretty_repr(result.listing)}"""
             )
@@ -325,9 +304,7 @@ def parser() -> argparse.ArgumentParser:
         description="AI Marketplace Monitor: AI-rated alerts for marketplace listings.",
     )
     main.add_argument(
-        "--version",
-        action="store_true",
-        help="show the versions of aimm and its plugins",
+        "--version", action="store_true", help="show the versions of aimm and its plugins"
     )
     commands = main.add_subparsers(dest="command")
     common = config_options
@@ -337,9 +314,7 @@ def parser() -> argparse.ArgumentParser:
     common(run)
     run.set_defaults(func=run_command)
 
-    check = commands.add_parser(
-        "check", help="run the pipeline on listings, without searching"
-    )
+    check = commands.add_parser("check", help="run the pipeline on listings, without searching")
     check.add_argument("urls", nargs="+", metavar="URL", help="listing URLs or ids")
     common(check)
     check.add_argument("--for", dest="item", help="the item to check them for")
@@ -349,9 +324,7 @@ def parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="the tenant's file, laid over the base config (default: the base config alone)",
     )
-    check.add_argument(
-        "--notify", action="store_true", help="send the listings to the user"
-    )
+    check.add_argument("--notify", action="store_true", help="send the listings to the user")
     check.add_argument(
         "--refresh",
         action="store_true",

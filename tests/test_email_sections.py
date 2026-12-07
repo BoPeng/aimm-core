@@ -42,9 +42,7 @@ class DemoMail(NotificationConfig):
     mail_host: str | None = notification_field(CHANNEL)
     mail_to: str | None = notification_field(RECIPIENT)
 
-    def send_message(
-        self: "DemoMail", title: str, message: str, logger: Any = None
-    ) -> bool:
+    def send_message(self: "DemoMail", title: str, message: str, logger: Any = None) -> bool:
         return True
 
 

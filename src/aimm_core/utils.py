@@ -135,9 +135,7 @@ class Counter:
     def __init__(self: "Counter", store: "StoreScope") -> None:
         self.store = store
 
-    def increment(
-        self: "Counter", counter_key: CounterItem, item_name: str, by: int = 1
-    ) -> None:
+    def increment(self: "Counter", counter_key: CounterItem, item_name: str, by: int = 1) -> None:
         self.store.incr(
             (CacheType.COUNTERS.value, counter_key.value, item_name),
             by,
@@ -207,9 +205,7 @@ class BaseConfig:
             if f.name != "request":
                 if isinstance(fvalue, str):
                     setattr(self, f.name, self._value_from_environ(fvalue))
-                elif isinstance(fvalue, list) and all(
-                    isinstance(x, str) for x in fvalue
-                ):
+                elif isinstance(fvalue, list) and all(isinstance(x, str) for x in fvalue):
                     setattr(self, f.name, [self._value_from_environ(x) for x in fvalue])
 
             handle_method = getattr(self, f"handle_{f.name}", None)
@@ -223,11 +219,7 @@ class BaseConfig:
         optional value is left unset; required ones (e.g. API keys) are
         reported by the config validation.
         """
-        if (
-            not isinstance(key, str)
-            or not key.startswith("${")
-            or not key.endswith("}")
-        ):
+        if not isinstance(key, str) or not key.startswith("${") or not key.endswith("}"):
             return key
         var_name = key[2:-1]
         if var_name not in os.environ:
@@ -285,9 +277,7 @@ class MonitorConfig(BaseConfig):
             or not isinstance(self.evaluation_history_days, int)
             or self.evaluation_history_days < 1
         ):
-            raise ValueError(
-                "monitor evaluation_history_days must be a positive integer."
-            )
+            raise ValueError("monitor evaluation_history_days must be a positive integer.")
 
     def _names(self: "MonitorConfig", option: str) -> None:
         value = getattr(self, option)
@@ -295,9 +285,7 @@ class MonitorConfig(BaseConfig):
             return
         if isinstance(value, str):
             value = [value]
-        if not isinstance(value, list) or not all(
-            isinstance(x, str) and x for x in value
-        ):
+        if not isinstance(value, list) or not all(isinstance(x, str) and x for x in value):
             raise ValueError(f"monitor {option} must be a list of names.")
         setattr(self, option, [x.strip() for x in value])
 
@@ -315,13 +303,8 @@ class MonitorConfig(BaseConfig):
             self.proxy_server = [self.proxy_server]
 
         if not all(isinstance(x, str) for x in self.proxy_server):
-            raise ValueError(
-                f"Item {hilight(self.name)} proxy_server must be a string."
-            )
-        if not all(
-            x.startswith("http://") or x.startswith("https://")
-            for x in self.proxy_server
-        ):
+            raise ValueError(f"Item {hilight(self.name)} proxy_server must be a string.")
+        if not all(x.startswith("http://") or x.startswith("https://") for x in self.proxy_server):
             raise ValueError(
                 f"Item {hilight(self.name)} proxy_server must start with http:// or https://"
             )
@@ -330,27 +313,21 @@ class MonitorConfig(BaseConfig):
         if self.proxy_bypass is None:
             return
         if not isinstance(self.proxy_bypass, str):
-            raise ValueError(
-                f"Item {hilight(self.name)} proxy_bypass must be a string."
-            )
+            raise ValueError(f"Item {hilight(self.name)} proxy_bypass must be a string.")
 
     def handle_proxy_username(self: "MonitorConfig") -> None:
         if self.proxy_username is None:
             return
 
         if not isinstance(self.proxy_username, str):
-            raise ValueError(
-                f"Item {hilight(self.name)} proxy_username must be a string."
-            )
+            raise ValueError(f"Item {hilight(self.name)} proxy_username must be a string.")
 
     def handle_proxy_password(self: "MonitorConfig") -> None:
         if self.proxy_password is None:
             return
 
         if not isinstance(self.proxy_password, str):
-            raise ValueError(
-                f"Item {hilight(self.name)} proxy_password must be a string."
-            )
+            raise ValueError(f"Item {hilight(self.name)} proxy_password must be a string.")
 
     def get_proxy_options(self: "MonitorConfig") -> "Dict[str, str] | None":
         """One of the proxies, with its credentials and bypass list; None without a proxy.
@@ -402,14 +379,10 @@ def normalize_string(string: str) -> str:
 
 
 ParserElement.enable_packrat()
-double_quoted_string = (
-    '"' + CharsNotIn('"').leave_whitespace() + '"'
-).set_parse_action(
+double_quoted_string = ('"' + CharsNotIn('"').leave_whitespace() + '"').set_parse_action(
     lambda t: t[1]
 )  # removes quotes, keeps only the content
-single_quoted_string = (
-    "'" + CharsNotIn("'").leave_whitespace() + "'"
-).set_parse_action(
+single_quoted_string = ("'" + CharsNotIn("'").leave_whitespace() + "'").set_parse_action(
     lambda t: t[1]
 )  # removes quotes, keeps only the content
 
@@ -452,9 +425,7 @@ def is_substring(
         parsed = expr.parse_string(var1, parse_all=True)[0]
     except Exception:
         # treat var1 as literal string for searching.
-        if any(
-            x in var1 for x in (" AND ", " OR ", " NOT ", "(NOT ")
-        ) or var1.startswith("NOT "):
+        if any(x in var1 for x in (" AND ", " OR ", " NOT ", "(NOT ")) or var1.startswith("NOT "):
             if logger:
                 logger.warning(
                     f"Failed to parse {var1} as a logical expression. Treating it as literal string."
@@ -467,9 +438,7 @@ def is_substring(
         if isinstance(parsed_expression, str):
             if isinstance(var2, str):
                 return normalize_string(parsed_expression) in normalize_string(var2)
-            return any(
-                normalize_string(parsed_expression) in normalize_string(s) for s in var2
-            )
+            return any(normalize_string(parsed_expression) in normalize_string(s) for s in var2)
 
         if len(parsed_expression) == 1:
             return evaluate_expression(parsed_expression[0])

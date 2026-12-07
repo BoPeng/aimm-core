@@ -84,19 +84,14 @@ def test_pools_share_nothing() -> None:
 def test_one_name_is_one_class() -> None:
     pool = ResourcePool()
     pool.get(Counter)
-    with pytest.raises(
-        TypeError, match=r"test\.counter was started as Counter, not Impostor"
-    ):
+    with pytest.raises(TypeError, match=r"test\.counter was started as Counter, not Impostor"):
         pool.get(Impostor)
 
 
 def test_threads_start_a_resource_once() -> None:
     pool = ResourcePool()
     found: List[Any] = []
-    threads = [
-        threading.Thread(target=lambda: found.append(pool.get(Counter)))
-        for _ in range(8)
-    ]
+    threads = [threading.Thread(target=lambda: found.append(pool.get(Counter))) for _ in range(8)]
     for thread in threads:
         thread.start()
     for thread in threads:
@@ -121,9 +116,7 @@ def test_stop_all_stops_the_last_started_first() -> None:
     pool.stop_all()
     # the one that fails is logged, and the others are still stopped
     assert EVENTS[-2:] == ["stop test.other", "stop test.counter"]
-    assert "test.unstoppable did not stop cleanly: stuck" in str(
-        logger.warning.call_args
-    )
+    assert "test.unstoppable did not stop cleanly: stuck" in str(logger.warning.call_args)
     assert "test.counter" not in pool
     pool.stop_all()  # nothing left
     assert EVENTS[-1] == "stop test.counter"

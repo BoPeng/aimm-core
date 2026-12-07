@@ -49,9 +49,7 @@ class OtherChannel(PushNotificationConfig):
     def handle_message_format(self: "OtherChannel") -> None:
         self.message_format = "plain_text"
 
-    def send_message(
-        self: "OtherChannel", title: str, message: str, logger: Any = None
-    ) -> bool:
+    def send_message(self: "OtherChannel", title: str, message: str, logger: Any = None) -> bool:
         return True
 
 
@@ -121,9 +119,7 @@ def test_the_digest_goes_through_sections_with_digest_at(tmp_path: Path) -> None
 
 
 def test_notify_with_names_sections_that_exist(tmp_path: Path) -> None:
-    with pytest.raises(
-        ValueError, match=r"\[user\]: There is no notification\.nope section"
-    ):
+    with pytest.raises(ValueError, match=r"\[user\]: There is no notification\.nope section"):
         _load(tmp_path, '[user]\ndemo_chat = "1"\nnotify_with = ["nope"]\n')
 
 
@@ -139,9 +135,7 @@ def test_a_user_names_who_receives_not_how(misplaced: Dict[str, Any]) -> None:
         "item": {"bike": {"search_phrases": "bike"}},
         "user": misplaced,
     }
-    with pytest.raises(
-        ValueError, match=r"belong in email\.\* and notification\.\* sections"
-    ):
+    with pytest.raises(ValueError, match=r"belong in email\.\* and notification\.\* sections"):
         Config.from_dicts(system, user)
 
 
@@ -180,9 +174,7 @@ def test_a_listing_is_sent_through_every_channel(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("user_format", [None, "plain_text", "markdown"])
-def test_shared_format_and_channel_overrides(
-    tmp_path: Path, user_format: str | None
-) -> None:
+def test_shared_format_and_channel_overrides(tmp_path: Path, user_format: str | None) -> None:
     setting = f'message_format = "{user_format}"' if user_format else ""
     config = _load(
         tmp_path,

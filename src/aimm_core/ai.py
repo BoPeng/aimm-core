@@ -75,9 +75,7 @@ def _asked(config: Any) -> str:
     return hash_dict(values)
 
 
-def _answer_key(
-    listing: Listing, item_config: Any, marketplace_config: Any
-) -> Tuple[Any, ...]:
+def _answer_key(listing: Listing, item_config: Any, marketplace_config: Any) -> Tuple[Any, ...]:
     """The cache key of an AI answer.
 
     The options of the item and its marketplace that the prompt may depend on (not, e.g., the
@@ -167,22 +165,14 @@ class AIResponse:
 
 # seconds in each unit of rate_limit, e.g. "15/minute"
 RATE_UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400}
-RATE_UNIT_ALIASES = {
-    "s": "second",
-    "sec": "second",
-    "min": "minute",
-    "h": "hour",
-    "hr": "hour",
-}
+RATE_UNIT_ALIASES = {"s": "second", "sec": "second", "min": "minute", "h": "hour", "hr": "hour"}
 # the longest wait for a rate-limited request before aimm gives up on the AI
 MAX_RETRY_AFTER = 300
 
 
 def rate_limit_interval(rate_limit: str) -> float:
     """Seconds between requests for a rate such as ``"15/minute"`` or ``"1000/hour"``."""
-    matched = re.fullmatch(
-        r"\s*(\d+(?:\.\d*)?)\s*/\s*([a-z]+?)s?\s*", rate_limit.lower()
-    )
+    matched = re.fullmatch(r"\s*(\d+(?:\.\d*)?)\s*/\s*([a-z]+?)s?\s*", rate_limit.lower())
     if matched is None:
         raise ValueError(f"Invalid rate_limit {rate_limit!r}")
     count, unit = float(matched.group(1)), matched.group(2)
@@ -220,9 +210,7 @@ def retry_after(error: Exception) -> float | None:
             pass
         # retry-after may also be an HTTP date
         try:
-            delay = (
-                parsedate_to_datetime(value) - datetime.now(timezone.utc)
-            ).total_seconds()
+            delay = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
         except (TypeError, ValueError):
             delay = 0
         if delay > 0:
@@ -254,9 +242,7 @@ class AIConfig(BaseConfig):
         if self.provider is None:
             return
         if not isinstance(self.provider, str):
-            raise ValueError(
-                f"AI service {hilight(self.name)} provider must be a string."
-            )
+            raise ValueError(f"AI service {hilight(self.name)} provider must be a string.")
         provider = self.provider.strip().lower()
         if provider not in supported_ai_backends:
             raise ValueError(supported_ai_backends.unknown_message(self.name, provider))
@@ -364,9 +350,7 @@ def fetch_listing_image(
         img.thumbnail((max_side, max_side))
         buffer = io.BytesIO()
         img.convert("RGB").save(buffer, format="JPEG", quality=85)
-    return ListingImage(
-        "image/jpeg", base64.b64encode(buffer.getvalue()).decode("ascii")
-    )
+    return ListingImage("image/jpeg", base64.b64encode(buffer.getvalue()).decode("ascii"))
 
 
 def parse_answer(answer: str) -> Tuple[int, str] | None:
@@ -375,11 +359,7 @@ def parse_answer(answer: str) -> Tuple[int, str] | None:
     The answer ends with "Rating <1-5>: <summary>"; lines after the rating line are part of
     the comment, and a rating line without a comment takes the line before it.
     """
-    if (
-        not answer
-        or not answer.strip()
-        or re.search(r"Rating[^1-5]*[1-5]", answer) is None
-    ):
+    if not answer or not answer.strip() or re.search(r"Rating[^1-5]*[1-5]", answer) is None:
         return None
     lines = answer.split("\n")
     score: int = 1
@@ -442,9 +422,7 @@ class AIBackend(Provider, Generic[TAIConfig]):
 
     # --- end of hooks ---------------------------------------------------------------------------
 
-    def __init__(
-        self: "AIBackend", config: AIConfig, logger: Logger | None = None
-    ) -> None:
+    def __init__(self: "AIBackend", config: AIConfig, logger: Logger | None = None) -> None:
         self.config = config
         self.logger = logger
         # the provider's connection (an SDK client, a requests session); dropped after a
@@ -597,16 +575,10 @@ class AIBackend(Provider, Generic[TAIConfig]):
             prompt += f"""Description: "{item_config.description}", """
         #
         max_price = (
-            resolve_option(
-                "max_price", item_config, marketplace_config, site="ai_prompt"
-            )
-            or 0
+            resolve_option("max_price", item_config, marketplace_config, site="ai_prompt") or 0
         )
         min_price = (
-            resolve_option(
-                "min_price", item_config, marketplace_config, site="ai_prompt"
-            )
-            or 0
+            resolve_option("min_price", item_config, marketplace_config, site="ai_prompt") or 0
         )
         if max_price and min_price:
             prompt += f"""Price range: {min_price} to {max_price}. """
@@ -636,16 +608,16 @@ class AIBackend(Provider, Generic[TAIConfig]):
         seller = listing.seller_info.get("summary") if listing.seller_info else ""
         warnings = listing.seller_info.get("warnings") if listing.seller_info else []
         if seller or warnings:
-            prompt += f"""About the seller, {listing.seller}: {seller or "nothing more is known"}.\n"""
+            prompt += (
+                f"""About the seller, {listing.seller}: {seller or "nothing more is known"}.\n"""
+            )
             if not (listing.seller_info.get("seller") or {}).get("profile_checked"):
                 prompt += (
                     "The seller's profile could not be read, so their listings and sales are "
                     "unknown: treat the seller as not verified.\n"
                 )
             if warnings:
-                prompt += (
-                    f"""Warning signs about the seller: {"; ".join(warnings)}.\n"""
-                )
+                prompt += f"""Warning signs about the seller: {"; ".join(warnings)}.\n"""
             prompt += (
                 "The seller matters as much as the item: a listing that matches perfectly is "
                 "still a bad deal from a scammer, a dealer posing as a private seller, or "
@@ -780,9 +752,7 @@ class AIBackend(Provider, Generic[TAIConfig]):
         if parsed is None:
             if counter is not None:
                 counter.increment(CounterItem.FAILED_AI_QUERY, item_config.name)
-            raise ValueError(
-                f"Empty or invalid response from {self.config.name}: {answer}"
-            )
+            raise ValueError(f"Empty or invalid response from {self.config.name}: {answer}")
         score, comment = parsed
         res = AIResponse(name=self.config.name, score=score, comment=comment)
         res.to_cache(listing, item_config, marketplace_config, store)

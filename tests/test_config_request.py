@@ -74,17 +74,13 @@ def test_request_must_be_a_string() -> None:
 
 def test_request_is_not_env_expanded(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AIMM_TEST_REQUEST", "expanded")
-    item = DemoItemConfig(
-        name="bike", search_phrases=["bike"], request="${AIMM_TEST_REQUEST}"
-    )
+    item = DemoItemConfig(name="bike", search_phrases=["bike"], request="${AIMM_TEST_REQUEST}")
     assert item.request == "${AIMM_TEST_REQUEST}"
 
 
 def test_request_does_not_change_hash() -> None:
     plain = DemoItemConfig(name="bike", search_phrases=["bike"])
-    with_request = DemoItemConfig(
-        name="bike", search_phrases=["bike"], request="anything"
-    )
+    with_request = DemoItemConfig(name="bike", search_phrases=["bike"], request="anything")
     assert plain.hash == with_request.hash
     other = DemoItemConfig(name="bike", search_phrases=["scooter"])
     assert plain.hash != other.hash

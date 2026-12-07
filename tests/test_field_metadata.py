@@ -74,14 +74,10 @@ def test_resolve_option_reads_rules_from_the_item_class() -> None:
     market = DemoMarketplaceConfig(
         name="demo", search_city=["houston"], start_at=["10:00"], seller_locations=["x"]
     )
-    empty = DemoItemConfig(
-        name="bike", search_phrases=["bike"], start_at=[], seller_locations=[]
-    )
+    empty = DemoItemConfig(name="bike", search_phrases=["bike"], start_at=[], seller_locations=[])
     assert resolve_option("start_at", empty, market) == ["10:00"]  # truthy rule
     assert resolve_option("seller_locations", empty, market) == []  # not-None rule
-    priced = DemoMarketplaceConfig(
-        name="demo", search_city=["houston"], min_price="100"
-    )
+    priced = DemoMarketplaceConfig(name="demo", search_city=["houston"], min_price="100")
     unpriced = DemoItemConfig(name="bike", search_phrases=["bike"])
     assert resolve_option("min_price", unpriced, priced) == "100"
     assert resolve_option("min_price", unpriced, priced, site="ai_prompt") is None

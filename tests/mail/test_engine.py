@@ -66,14 +66,9 @@ def stock(engine: Engine) -> None:
         marketplace.results = {"bike": found}
         for listing in found:
             marketplace.details[listing.id] = demo_listing(
-                listing.id,
-                listing.title,
-                description="Good.",
-                seller_id=f"s{listing.id}",
+                listing.id, listing.title, description="Good.", seller_id=f"s{listing.id}"
             )
-            marketplace.sellers[f"s{listing.id}"] = Seller(
-                id=f"s{listing.id}", name="Pat"
-            )
+            marketplace.sellers[f"s{listing.id}"] = Seller(id=f"s{listing.id}", name="Pat")
 
 
 async def test_each_tenant_is_emailed_its_matches(smtp: FakeSMTPServer) -> None:
@@ -95,10 +90,7 @@ async def test_each_tenant_is_emailed_its_matches(smtp: FakeSMTPServer) -> None:
     for user in ("alice", "bob"):
         records = {r.id: r.stage for r in iter_evaluations(engine.tenants[user].store)}
         assert records == {"1": NOTIFIED, "2": REJECTED}
-    assert sorted(m["to"][0] for m in smtp.messages) == [
-        "alice@example.com",
-        "bob@example.com",
-    ]
+    assert sorted(m["to"][0] for m in smtp.messages) == ["alice@example.com", "bob@example.com"]
     for message in smtp.messages:
         msg = message["msg"]
         assert msg["Subject"] == "Found 1 new bike listing from demo"

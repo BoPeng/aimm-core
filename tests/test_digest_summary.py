@@ -53,10 +53,7 @@ def test_nothing_new() -> None:
     digest = make_digest()
     ipad, gopro = digest.items
     assert ds.nothing_new(ipad, digest) is None
-    assert (
-        ds.nothing_new(gopro, digest)
-        == "Nothing new in the last 24 hours (5 searches)."
-    )
+    assert ds.nothing_new(gopro, digest) == "Nothing new in the last 24 hours (5 searches)."
 
 
 def test_summary_prompt() -> None:
@@ -81,9 +78,7 @@ def test_summary_prompt() -> None:
         assert text in prompt
 
 
-def test_add_summaries_calls_the_ai_once_per_item_and_window(
-    local_cache: StoreScope,
-) -> None:
+def test_add_summaries_calls_the_ai_once_per_item_and_window(local_cache: StoreScope) -> None:
     calls: List[Tuple[str, str]] = []
 
     def summarize(item: str, prompt: str) -> str:
@@ -108,9 +103,7 @@ def test_add_summaries_without_an_answer(local_cache: StoreScope) -> None:
     digest = make_digest()
     ds.add_summaries(local_cache, digest, lambda item, prompt: None)
     assert digest.items[0].summary == ""
-    assert (
-        local_cache.get(ds.summary_key("ipad", SINCE, UNTIL)) is None
-    )  # not cached: tried again
+    assert local_cache.get(ds.summary_key("ipad", SINCE, UNTIL)) is None  # not cached: tried again
 
 
 def test_add_summaries_survives_a_failing_summarizer(local_cache: StoreScope) -> None:

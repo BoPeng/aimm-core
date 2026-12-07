@@ -55,9 +55,7 @@ def test_a_storage_section_finds_its_store_as_other_sections_do() -> None:
         storage_section("x", {"provider": "postgres"})
 
 
-def test_open_storage_passes_options_and_the_defaults_a_store_has(
-    tmp_path: Path,
-) -> None:
+def test_open_storage_passes_options_and_the_defaults_a_store_has(tmp_path: Path) -> None:
     store = open_storage(None, defaults={"path": tmp_path / "a.db", "other": 1})
     assert isinstance(store, SqliteStore) and store.path == str(tmp_path / "a.db")
     store.close()

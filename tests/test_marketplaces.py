@@ -49,9 +49,7 @@ def test_the_type_of_a_marketplace_section(
 def test_with_several_marketplaces(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(supported_marketplaces, "other", OtherMarketplace)  # type: ignore[arg-type]
     assert marketplace_type("other", {}) == "other"  # named after a marketplace
-    assert (
-        marketplace_type("other", {"market_type": "demo"}) == "demo"
-    )  # market_type first
+    assert marketplace_type("other", {"market_type": "demo"}) == "demo"  # market_type first
     assert supported_marketplaces.default() is None
     with pytest.raises(ValueError, match="must set market_type to one of demo, other"):
         marketplace_type("mymarket", {})
@@ -74,13 +72,8 @@ def test_without_marketplaces(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_class_of_a_section() -> None:
-    assert (
-        marketplace_class(MarketplaceConfig(name="home", market_type="demo"))
-        is DemoMarketplace
-    )
-    assert (
-        marketplace_class(MarketplaceConfig(name="home")) is DemoMarketplace
-    )  # the default
+    assert marketplace_class(MarketplaceConfig(name="home", market_type="demo")) is DemoMarketplace
+    assert marketplace_class(MarketplaceConfig(name="home")) is DemoMarketplace  # the default
     with pytest.raises(ValueError, match="the ebay marketplace is not installed"):
         marketplace_class(MarketplaceConfig(name="home", market_type="ebay"))
 
@@ -92,10 +85,7 @@ MARKETS: Dict[str, Any] = {"houston": {}, "dallas": {}}
 
 def test_an_item_without_marketplace_is_searched_in_every_marketplace() -> None:
     assert item_marketplaces("bike", {}, MARKETS) == ["houston", "dallas"]
-    assert item_marketplaces("bike", {"marketplace": ""}, MARKETS) == [
-        "houston",
-        "dallas",
-    ]
+    assert item_marketplaces("bike", {"marketplace": ""}, MARKETS) == ["houston", "dallas"]
 
 
 @pytest.mark.parametrize(

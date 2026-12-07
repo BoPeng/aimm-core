@@ -77,9 +77,7 @@ def check_login(
     }
 
 
-def send_test(
-    cls: Type["EmailNotificationConfig"], section: Mapping[str, Any]
-) -> Dict[str, Any]:
+def send_test(cls: Type["EmailNotificationConfig"], section: Mapping[str, Any]) -> Dict[str, Any]:
     """Send a test email to the recipients, through the channel's own code."""
     mail = channel(cls, section)
     recipients = mail.recipients()

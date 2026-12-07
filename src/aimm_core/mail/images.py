@@ -46,9 +46,7 @@ def fetch_image(url: str, logger: Logger | None = None) -> Tuple[bytes, str] | N
     return None
 
 
-def resize_image_data(
-    image_data: bytes, max_width: int = 800, max_height: int = 600
-) -> bytes:
+def resize_image_data(image_data: bytes, max_width: int = 800, max_height: int = 600) -> bytes:
     """The image made to fit ``max_width`` x ``max_height``.
 
     It is kept as it is if it fits, if it is a GIF (which may be animated), or if Pillow
@@ -62,9 +60,7 @@ def resize_image_data(
         ratio = min(max_width / width, max_height / height)
         if ratio >= 1:
             return image_data
-        resized = image.resize(
-            (int(width * ratio), int(height * ratio)), Image.Resampling.LANCZOS
-        )
+        resized = image.resize((int(width * ratio), int(height * ratio)), Image.Resampling.LANCZOS)
         buffer = io.BytesIO()
         resized.save(buffer, format=image.format)
         return buffer.getvalue()

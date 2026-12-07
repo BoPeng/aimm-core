@@ -53,9 +53,7 @@ def detect_channel(registry: Registry, section: Mapping[str, Any]) -> List[str]:
     return [
         channel_type
         for channel_type, cls in found.items()
-        if not any(
-            other is not cls and issubclass(cls, other) for other in found.values()
-        )
+        if not any(other is not cls and issubclass(cls, other) for other in found.values())
     ]
 
 
@@ -131,14 +129,9 @@ def email_section(name: str, values: Mapping[str, Any]) -> NotificationConfig:
     return supported_emails[provider].from_section(name, values)
 
 
-def channel_sections(
-    notification: Mapping[str, Any], email: Mapping[str, Any]
-) -> Dict[str, Any]:
+def channel_sections(notification: Mapping[str, Any], email: Mapping[str, Any]) -> Dict[str, Any]:
     """The sections of both kinds, by the names their channels have."""
-    return {
-        **notification,
-        **{f"email.{name}": section for name, section in email.items()},
-    }
+    return {**notification, **{f"email.{name}": section for name, section in email.items()}}
 
 
 def notification_section(name: str, values: Mapping[str, Any]) -> NotificationConfig:
@@ -191,9 +184,7 @@ def received_sections(user_config: Any, sections: Mapping[str, Any]) -> List[str
 
     Raises ValueError for a ``notify_with`` entry that names no section.
     """
-    named = (
-        list(sections) if user_config.notify_with is None else user_config.notify_with
-    )
+    named = list(sections) if user_config.notify_with is None else user_config.notify_with
     names = []
     for entry in named:
         # "notification.<name>" is the section <name>; a bare name may be an email section's

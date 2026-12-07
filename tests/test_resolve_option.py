@@ -24,9 +24,7 @@ class _Options:
 def test_every_common_option_except_search_region_declares_a_rule() -> None:
     base = {f.name for f in fields(BaseConfig)}
     common = {
-        f.name
-        for cls in (MarketItemCommonConfig, DemoMarketItemCommonConfig)
-        for f in fields(cls)
+        f.name for cls in (MarketItemCommonConfig, DemoMarketItemCommonConfig) for f in fields(cls)
     } - base
     assert set(option_fallbacks(DemoItemConfig)) == common - {"search_region"}
 

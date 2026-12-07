@@ -147,9 +147,7 @@ class NotificationConfig(BaseConfig, Provider):
         self.digest_at = f"{int(matched.group(1)):02d}:{matched.group(2)}"
 
     def _has_required_fields(self: "NotificationConfig") -> bool:
-        return all(
-            getattr(self, field, None) is not None for field in self.required_fields
-        )
+        return all(getattr(self, field, None) is not None for field in self.required_fields)
 
     # --- hooks: guidance other packages read, as data ---------------------------------------
     # Each has a neutral default; a plugin overrides the ones it supports.
@@ -234,9 +232,7 @@ class NotificationConfig(BaseConfig, Provider):
                     return False
                 if attempt < self.max_retries - 1:
                     wait = retry_after(e)
-                    delay = (
-                        self.retry_delay if wait is None else min(wait, MAX_RETRY_AFTER)
-                    )
+                    delay = self.retry_delay if wait is None else min(wait, MAX_RETRY_AFTER)
                     if logger:
                         logger.debug(
                             f"""{hilight("[Notify]", "fail")} Retrying in {delay:g} seconds..."""
@@ -266,10 +262,7 @@ class NotificationConfig(BaseConfig, Provider):
             current_time = time.time()
 
             # Remove timestamps older than 1 second
-            while (
-                cls._global_send_times
-                and current_time - cls._global_send_times[0] > 1.0
-            ):
+            while cls._global_send_times and current_time - cls._global_send_times[0] > 1.0:
                 cls._global_send_times.popleft()
 
             if len(cls._global_send_times) < self.global_rate_limit:
@@ -286,9 +279,7 @@ class NotificationConfig(BaseConfig, Provider):
         with cls._global_lock:
             cls._global_send_times.append(time.time())
 
-    def _wait_for_rate_limit(
-        self: "NotificationConfig", logger: Logger | None = None
-    ) -> None:
+    def _wait_for_rate_limit(self: "NotificationConfig", logger: Logger | None = None) -> None:
         """Wait for the rate limits, and record the send time."""
         if not self.rate_limit_enabled:
             return
@@ -333,9 +324,7 @@ class NotificationConfig(BaseConfig, Provider):
 
         if not self._has_required_fields():
             return False
-        fmt = (
-            self.digest_format or getattr(self, "message_format", None) or "plain_text"
-        )
+        fmt = self.digest_format or getattr(self, "message_format", None) or "plain_text"
         message = render_phone_digest(digest, fmt)
         return self.send_message_with_retry(digest.title, message, logger=logger)
 
@@ -369,9 +358,7 @@ class PushNotificationConfig(NotificationConfig):
             self.with_description = 0
 
         if not isinstance(self.with_description, int) or self.with_description < 0:
-            raise ValueError(
-                "with_description must be a boolean or a positive integer number."
-            )
+            raise ValueError("with_description must be a boolean or a positive integer number.")
 
     def notify(
         self: "PushNotificationConfig",
@@ -389,25 +376,18 @@ class PushNotificationConfig(NotificationConfig):
             return False
         #
         # we send listings with different status with different messages
-        msgs: DefaultDict[NotificationStatus, List[Tuple[Listing, str]]] = defaultdict(
-            list
-        )
+        msgs: DefaultDict[NotificationStatus, List[Tuple[Listing, str]]] = defaultdict(list)
         import inflect
 
         p = inflect.engine()
-        for listing, rating, ns in zip(
-            listings, ratings, notification_status, strict=False
-        ):
+        for listing, rating, ns in zip(listings, ratings, notification_status, strict=False):
             if ns == NotificationStatus.NOTIFIED and not force:
                 continue
             if self.with_description is None:
                 desc = listing.description
             elif self.with_description == 0:
                 desc = ""
-            elif (
-                self.with_description == 1
-                or len(listing.description) < self.with_description
-            ):
+            elif self.with_description == 1 or len(listing.description) < self.with_description:
                 desc = listing.description
             else:
                 desc = listing.description[: self.with_description] + "..."
