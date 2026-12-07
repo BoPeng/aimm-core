@@ -1,0 +1,22 @@
+[project]
+name = "aimm-example-marketplace"
+version = "0.1.0"
+description = "A toy marketplace for AI Marketplace Monitor: listings read from a JSON feed"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+keywords = ["ai-marketplace-monitor", "aimm"]
+dependencies = ["ai-marketplace-monitor>=1.0.0.dev0,<2", "requests>=2.30.0"]
+
+# the plugin: the marketplace type "example" is served by this class
+[project.entry-points."ai_marketplace_monitor.marketplaces"]
+example = "aimm_example_marketplace:ExampleMarketplace"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1.1.0"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

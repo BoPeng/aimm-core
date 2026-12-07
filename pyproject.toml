@@ -1,0 +1,199 @@
+[project]
+name = "ai-marketplace-monitor"
+version = "1.0.0.dev0"
+description = "AI-rated alerts for marketplace listings"
+readme = "README.md"
+authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+keywords = ["ai-marketplace-monitor", "aimm", "marketplace", "ai"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: GNU Affero General Public License v3",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+  "inflect>=7.0.0",
+  "parsedatetime>=2.5",
+  "pillow>=10.0.0",
+  "pyparsing>=3.1.0",
+  "requests>=2.30.0",
+  "rich>=13.7.0",
+  "tomli>=2.0.1; python_version < '3.11'",
+]
+
+# bundles of plugins: pip install "ai-marketplace-monitor[community]", or several at once
+# ("ai-marketplace-monitor[community,unitysvc]")
+[project.optional-dependencies]
+# the web UI, the configure chat and the MCP server, which every bundle has
+ui = ["aimm-webui", "aimm-configure", "aimm-mcp"]
+# eBay, the common AI services (paid, self-hosted, or a CLI on a subscription) and channels
+community = [
+  "ai-marketplace-monitor[ui]",
+  "aimm-ebay",
+  "aimm-openai",
+  "aimm-anthropic",
+  "aimm-ollama",
+  "aimm-subscription",
+  "aimm-email",
+  "aimm-ntfy",
+  "aimm-pushover",
+  "aimm-pushbullet",
+  "aimm-telegram",
+]
+# eBay, with UnitySVC for both the AI and the notifications
+unitysvc = ["ai-marketplace-monitor[ui]", "aimm-ebay", "aimm-unitysvc"]
+
+[project.scripts]
+aimm = "ai_marketplace_monitor.cli:main"
+ai-marketplace-monitor = "ai_marketplace_monitor.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/BoPeng/aimm-core"
+Issues = "https://github.com/BoPeng/aimm-core/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=1.1.0",
+  "mypy>=1.10",
+  "tomli==2.2.1; python_version < '3.11'",
+]
+
+# The plugins the extras name are not on PyPI, and uv resolves every extra of the project
+# before it runs anything. No Python this project supports matches these markers, so uv
+# leaves the plugins out. Only uv, in this project, reads this: the built package still
+# requires them. Drop a line once its plugin is published.
+# `uv pip` run here skips these names too: to install a local plugin into .venv, use
+# `uv pip install --no-config --no-sources -e . -e ../aimm-<name>`.
+[tool.uv]
+override-dependencies = [
+  "aimm-webui; python_version < '3'",
+  "aimm-configure; python_version < '3'",
+  "aimm-mcp; python_version < '3'",
+  "aimm-ebay; python_version < '3'",
+  "aimm-openai; python_version < '3'",
+  "aimm-anthropic; python_version < '3'",
+  "aimm-ollama; python_version < '3'",
+  "aimm-subscription; python_version < '3'",
+  "aimm-email; python_version < '3'",
+  "aimm-ntfy; python_version < '3'",
+  "aimm-pushover; python_version < '3'",
+  "aimm-pushbullet; python_version < '3'",
+  "aimm-telegram; python_version < '3'",
+  "aimm-unitysvc; python_version < '3'",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py310"
+output-format = "full"
+line-length = 99
+fix = true
+extend-exclude = ["docs/*"]
+
+[tool.ruff.lint]
+ignore = [
+  "ANN202", # **kwargs: Any
+  "ANN401",
+  "ANN002",
+  "ANN003",
+  "E722",
+  "G004",
+  "S311",
+  "B017",
+  "S105",   # hardcoded passwords (false positives in test data)
+  "S106",
+  "G003",
+  "S101",   # use of assert
+  "BLE001", # blank exception
+  "C901",   # too complex (function name too long etc)
+  "D100",   # docstring
+  "D101",   # docstring
+  "D102",   # docstring
+  "D103",   # docstring
+  "D107",   # docstring
+  "D415",   # docstring
+  "ERA001", # commented code
+  "S108",   # use of /tmp
+  "S603",   # subprocess.run security
+  "S607",   # subprocess.run with relative path
+  "E501",   # line too long
+  "S112",   # logging try/except/continue
+]
+select = [
+  "E",
+  "F",
+  "W",   # flake8
+  "C",   # mccabe
+  "I",   # isort
+  "N",   # pep8-naming
+  "D",   # flake8-docstrings
+  "ANN", # flake8-annotations
+  "S",   # flake8-bandit
+  "BLE", # flake8-blind-except
+  "B",   # flake8-bugbear
+  "A",   # flake8-builtins
+  "G",   # flake8-logging-format
+  "ERA", # eradicate
+  "ISC", # flake8-implicit-str-concat
+  "RUF", # Ruff-specific rules
+]
+
+unfixable = [
+  "ERA", # Don't remove commented-out code
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+# queries are built from fixed SQL and placeholders; values are always parameters
+"src/ai_marketplace_monitor/store/sqlite.py" = ["S608"]
+
+[tool.ruff.lint.flake8-bugbear]
+# field factories that only wrap dataclasses.field(...) with metadata (RUF009)
+extend-immutable-calls = [
+  "ai_marketplace_monitor.marketplaces.base.option",
+  "ai_marketplace_monitor.notification.notification_field",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+known-first-party = ["ai_marketplace_monitor"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+
+[tool.black]
+line-length = 99
+
+[tool.mypy]
+warn_return_any = false
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["pytest.*"]
+allow_redefinition = false
+check_untyped_defs = true
+ignore_errors = false
+ignore_missing_imports = true
+implicit_reexport = true
+local_partial_types = true
+strict_optional = true
+strict_equality = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_unreachable = true
+warn_no_return = true
