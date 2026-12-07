@@ -87,7 +87,8 @@ def test_wrong_values(values: Dict[str, Any], error: str) -> None:
 
 
 def test_the_recipients_come_from_the_user() -> None:
-    config = load(f"""
+    config = load(
+        f"""
 [email.mail]
 type = "smtp"
 smtp_server = "smtp.example.com"
@@ -100,7 +101,8 @@ email = "other@example.com"    # a section may name its own recipient
 
 [user]
 email = ["me@example.com", "you@example.com"]
-""")
+"""
+    )
     channels = {c.name: c.config for c in config.user.channels()}
     assert set(channels) == {"email.mail", "email.other"}
     mail, other = channels["email.mail"], channels["email.other"]
