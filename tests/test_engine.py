@@ -11,19 +11,19 @@ from typing import Any, List
 
 import pytest
 
-from ai_marketplace_monitor.engine import Engine, EngineOptions, MemorySource
-from ai_marketplace_monitor.engine.providers import Handle
-from ai_marketplace_monitor.evaluations import (
+from aimm_core.engine import Engine, EngineOptions, MemorySource
+from aimm_core.engine.providers import Handle
+from aimm_core.evaluations import (
     NOTIFIED,
     SOLD,
     EvaluationRecord,
     iter_evaluations,
     record_evaluation,
 )
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.marketplaces.base import DataPolicy, Quota
-from ai_marketplace_monitor.store import SHARED, SqliteStore
-from ai_marketplace_monitor.testing import (
+from aimm_core.listing import Listing
+from aimm_core.marketplaces.base import DataPolicy, Quota
+from aimm_core.store import SHARED, SqliteStore
+from aimm_core.testing import (
     DemoAI,
     DemoChannel,
     DemoMarketplace,
@@ -147,7 +147,7 @@ async def test_a_job_that_keeps_failing_is_given_up(monkeypatch: pytest.MonkeyPa
     def broken(*args: Any, **kwargs: Any) -> bool:
         raise RuntimeError("channel down")
 
-    from ai_marketplace_monitor import user
+    from aimm_core import user
 
     monkeypatch.setattr(user.User, "notify", broken)
     await run(engine)
@@ -225,7 +225,7 @@ async def test_a_status_check_updates_what_marketplaces_find(
         return len(records)
 
     monkeypatch.setattr(DemoMarketplace, "check_status", check_status)
-    from ai_marketplace_monitor.engine.pipeline import check_status as run_check
+    from aimm_core.engine.pipeline import check_status as run_check
 
     assert await run_check(engine, tenant) == 1
     [record] = decided(engine, "alice").values()
@@ -285,7 +285,7 @@ async def test_a_quota_stretches_intervals_then_stops_searches(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setitem(
-        __import__("ai_marketplace_monitor.marketplaces", fromlist=["x"]).supported_marketplaces,
+        __import__("aimm_core.marketplaces", fromlist=["x"]).supported_marketplaces,
         "demo",
         QuotaMarketplace,
     )
@@ -350,7 +350,7 @@ async def test_a_daily_digest_is_sent_at_its_time() -> None:
 
 
 async def test_stop_lets_jobs_finish_and_closes_what_the_engine_opened(tmp_path: Path) -> None:
-    from ai_marketplace_monitor.engine import FileSource
+    from aimm_core.engine import FileSource
 
     (tmp_path / "config.toml").write_text(
         '[marketplace.demo]\nsearch_city = "houston"\n[item.bike]\nsearch_phrases = "bike"\n'
@@ -382,7 +382,7 @@ def test_a_given_store_is_left_open() -> None:
 
 
 def test_status_candidates_are_capped_per_item() -> None:
-    from ai_marketplace_monitor.engine.pipeline import STATUS_MAX_PER_ITEM, status_candidates
+    from aimm_core.engine.pipeline import STATUS_MAX_PER_ITEM, status_candidates
 
     now = 1_000_000.0
     found = status_candidates(
@@ -487,7 +487,7 @@ async def test_jobs_of_removed_tenants_are_dropped_and_timers_survive_failures()
 
 
 def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None:
-    from ai_marketplace_monitor.engine.pipeline import reconsider
+    from aimm_core.engine.pipeline import reconsider
 
     engine = make_engine(MemorySource(base_config(), {"alice": tenant_config("alice")}))
     engine.open()
@@ -506,7 +506,7 @@ def test_a_notified_listing_is_not_decided_again_after_a_config_change() -> None
 def test_a_broken_base_config_stops_the_engine_unless_it_may_open_anyway(
     tmp_path: Path,
 ) -> None:
-    from ai_marketplace_monitor.engine import FileSource
+    from aimm_core.engine import FileSource
 
     base = tmp_path / "config.toml"
     base.write_text("[marketplace\n", encoding="utf-8")

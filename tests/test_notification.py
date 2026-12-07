@@ -10,9 +10,9 @@ from typing import Any, Dict, List
 
 import pytest
 
-from ai_marketplace_monitor import notification
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.notification import (
+from aimm_core import notification
+from aimm_core.ai import AIResponse
+from aimm_core.notification import (
     CHANNEL,
     COMMON,
     RECIPIENT,

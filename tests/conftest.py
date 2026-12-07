@@ -1,6 +1,6 @@
 """Fixtures for all tests, and the demo plugins they use.
 
-The demo plugins are aimm's plugin SDK (``ai_marketplace_monitor.testing``): ``DemoMarketplace``
+The demo plugins are aimm's plugin SDK (``aimm_core.testing``): ``DemoMarketplace``
 searches in-memory data, ``DemoAI`` answers from a list, ``DemoChannel`` records what it sends.
 All three are installed as ``demo`` in every test. Each test has a store of its own, in
 memory (``aimm_store``); ``aimm_cache`` is its shared area, and ``tenant_store`` a tenant's.
@@ -13,8 +13,8 @@ from typing import Any, Dict, Iterator, List
 
 import pytest
 
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.testing import (
+from aimm_core.store import StoreScope
+from aimm_core.testing import (
     DemoAI,
     DemoAIConfig,
     DemoChannel,
@@ -93,6 +93,6 @@ class DemoUser:
     sections: Dict[str, Any] = field(default_factory=dict)
 
     def channels(self: "DemoUser") -> List[Any]:
-        from ai_marketplace_monitor.channels import user_channels
+        from aimm_core.channels import user_channels
 
         return user_channels(self, self.sections)

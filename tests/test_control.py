@@ -1,6 +1,6 @@
 """Pausing and resuming (control.py)."""
 
-from ai_marketplace_monitor.control import MonitorControl
+from aimm_core.control import MonitorControl
 
 
 def test_pause_and_resume() -> None:

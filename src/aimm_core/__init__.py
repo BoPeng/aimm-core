@@ -6,6 +6,6 @@ __author__ = """Bo Peng"""
 __email__ = "ben.bob@gmail.com"
 
 try:
-    __version__ = version("ai-marketplace-monitor")
+    __version__ = version("aimm-core")
 except PackageNotFoundError:
     __version__ = "0.0.0+unknown"

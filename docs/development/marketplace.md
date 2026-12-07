@@ -47,12 +47,12 @@ finds its provider, secrets and testing.
 | `[item.<name>]` options | `ItemConfig` and the class above | An item: the common options, plus what only an item sets. |
 | the marketplace | `Marketplace` | The searches, the listing pages, the sellers. |
 
-All four come from `ai_marketplace_monitor.marketplaces.base`. The package registers the
+All four come from `aimm_core.marketplaces.base`. The package registers the
 marketplace class under its `market_type`:
 
 ```toml
 # the plugin: the marketplace type "example" is served by this class
-[project.entry-points."ai_marketplace_monitor.marketplaces"]
+[project.entry-points."aimm_core.marketplaces"]
 example = "aimm_example_marketplace:ExampleMarketplace"
 ```
 
@@ -390,7 +390,7 @@ that nothing was found); a page that cannot be read raises (see
 
 ## Listings: what to fill in
 
-`ai_marketplace_monitor.listing.Listing` is the one record of a listing that every stage reads.
+`aimm_core.listing.Listing` is the one record of a listing that every stage reads.
 
 | Field | Set from | Used for |
 | --- | --- | --- |
@@ -501,7 +501,7 @@ aimm judges the seller as well as the item: the AI is told what is known about t
 shows, in two places.
 
 **On the listing page:** set `seller_id`, and `seller_info = {"seller": {...}}` with the fields
-of `ai_marketplace_monitor.seller.Seller` that the page shows (only those: aimm builds a
+of `aimm_core.seller.Seller` that the page shows (only those: aimm builds a
 `Seller` from the dict, and any other key is an error):
 
 | `Seller` field | Meaning |
@@ -560,7 +560,7 @@ def read_seller_profile(
 Every 12 hours, and before each daily digest, aimm asks the marketplace about the listings it
 notified in the last 7 days (at most 10 per item, and not those checked in the last 20 hours),
 so that the digest can say which sold. `check_status(records, as_of)` gets
-`ai_marketplace_monitor.evaluations.EvaluationRecord`s (with `id`, `url`, `title`, `price`,
+`aimm_core.evaluations.EvaluationRecord`s (with `id`, `url`, `title`, `price`,
 `state`, ...), sets on each what it found, and returns how many it read; the engine saves the
 changes.
 
@@ -584,7 +584,7 @@ def check_status(
     return read
 ```
 
-- `state` is `AVAILABLE`, `PENDING` or `SOLD` (from `ai_marketplace_monitor.evaluations`);
+- `state` is `AVAILABLE`, `PENDING` or `SOLD` (from `aimm_core.evaluations`);
   leave a record you could not read as it is.
 - The number returned counts toward the quota.
 - A marketplace that cannot tell whether a listing sold keeps the default, which reads none and
@@ -661,7 +661,7 @@ gives you these tools, and you should use them:
   read for one tenant serves every tenant (until the data policy's `max_age`). A seller's
   profile is read at most once a month.
 - **Quotas.** `quota()` returns the calls the marketplace allows in a period, from
-  `ai_marketplace_monitor.marketplaces.base.Quota`. The engine counts every search page,
+  `aimm_core.marketplaces.base.Quota`. The engine counts every search page,
   uncached listing page, seller profile and status check of every tenant against it, stretches
   the search intervals as it runs low, and stops searching for the rest of the period when it is
   used up, saying so once in the log. Searches that share `key` share the quota:
@@ -890,7 +890,7 @@ virtual environment first, so that its entry point exists:
 
 ```bash
 uv venv .venv
-uv pip install -p .venv/bin/python --no-sources -e ../ai-marketplace-monitor -e . pytest pytest-asyncio
+uv pip install -p .venv/bin/python --no-sources -e ../aimm-core -e . pytest pytest-asyncio
 .venv/bin/python -m pytest
 ```
 
@@ -972,8 +972,8 @@ live site in the test suite.
 
 ## Checklist
 
-- [ ] `pyproject.toml` registers the class under `ai_marketplace_monitor.marketplaces`, with
-      the `market_type` as the name, and depends on `ai-marketplace-monitor>=1.0.0.dev0,<2`.
+- [ ] `pyproject.toml` registers the class under `aimm_core.marketplaces`, with
+      the `market_type` as the name, and depends on `aimm-core>=0.1.0,<1`.
 - [ ] Option classes: a `MarketItemCommonConfig` subclass with `location_type`, your common
       options (`option(Fallback...)`) and `check_search_city`; `MarketplaceConfig` and
       `ItemConfig` subclasses; a `handle_<option>` for each option.

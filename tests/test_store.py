@@ -1,4 +1,4 @@
-"""The SQLite store, and the test fake, pass the store contract (ai_marketplace_monitor.testing)."""
+"""The SQLite store, and the test fake, pass the store contract (aimm_core.testing)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from typing import Iterator
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.store import (
+from aimm_core.config import Config
+from aimm_core.store import (
     SqliteStorageConfig,
     SqliteStore,
     Store,
@@ -17,8 +17,8 @@ from ai_marketplace_monitor.store import (
     storage_section,
     supported_stores,
 )
-from ai_marketplace_monitor.testing import MemoryStore
-from ai_marketplace_monitor.testing.store_contract import StoreContract
+from aimm_core.testing import MemoryStore
+from aimm_core.testing.store_contract import StoreContract
 
 
 class TestMemoryStore(StoreContract):
@@ -127,7 +127,7 @@ def test_without_a_section_the_store_the_environment_sets_up_is_used(
 ) -> None:
     import logging
 
-    from ai_marketplace_monitor.store import environment_storage
+    from aimm_core.store import environment_storage
 
     monkeypatch.setitem(supported_stores, "fromenv", EnvironmentStore)
     logger = logging.getLogger("test")
@@ -149,8 +149,8 @@ def test_without_a_section_the_store_the_environment_sets_up_is_used(
 def test_a_storage_section_wins_over_the_environment(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from ai_marketplace_monitor.engine import Engine
-    from ai_marketplace_monitor.engine.sources import MemorySource
+    from aimm_core.engine import Engine
+    from aimm_core.engine.sources import MemorySource
 
     monkeypatch.setitem(supported_stores, "fromenv", EnvironmentStore)
     monkeypatch.setenv("AIMM_FROMENV", "1")

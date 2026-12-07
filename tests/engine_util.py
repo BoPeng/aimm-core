@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable
 
-from ai_marketplace_monitor.engine import Engine, EngineOptions, MemorySource
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.seller import Seller
-from ai_marketplace_monitor.store import Store
-from ai_marketplace_monitor.testing import DemoMarketplace, FakeClock, MemoryStore, demo_listing
+from aimm_core.engine import Engine, EngineOptions, MemorySource
+from aimm_core.listing import Listing
+from aimm_core.seller import Seller
+from aimm_core.store import Store
+from aimm_core.testing import DemoMarketplace, FakeClock, MemoryStore, demo_listing
 
 # fast: no polling, short waits
 FAST: Dict[str, Any] = {

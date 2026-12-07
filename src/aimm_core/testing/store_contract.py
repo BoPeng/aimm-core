@@ -4,7 +4,7 @@ A store plugin runs them against its own store by subclassing ``StoreContract`` 
 and providing the ``store`` fixture, a new empty store for each test::
 
     import pytest
-    from ai_marketplace_monitor.testing.store_contract import StoreContract
+    from aimm_core.testing.store_contract import StoreContract
 
     class TestPostgresStore(StoreContract):
         @pytest.fixture

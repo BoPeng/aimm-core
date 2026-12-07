@@ -12,9 +12,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from ai_marketplace_monitor import digest as dg
-from ai_marketplace_monitor.channels import notification_section
-from ai_marketplace_monitor.evaluations import (
+from aimm_core import digest as dg
+from aimm_core.channels import notification_section
+from aimm_core.evaluations import (
     EXCLUDED,
     NOTIFIED,
     REJECTED,
@@ -23,9 +23,9 @@ from ai_marketplace_monitor.evaluations import (
     record_evaluation,
     record_seen,
 )
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.testing import MemoryStore
-from ai_marketplace_monitor.utils import (
+from aimm_core.store import StoreScope
+from aimm_core.testing import MemoryStore
+from aimm_core.utils import (
     DAILY_COUNTER_EXPIRE,
     CacheType,
     Counter,

@@ -1,9 +1,9 @@
 """The AI services that rate listings and summarize the daily digest.
 
 An AI service is a plugin: a package that registers an ``AIBackend`` subclass under the entry
-point group ``ai_marketplace_monitor.ai``, with its provider name as the name::
+point group ``aimm_core.ai``, with its provider name as the name::
 
-    [project.entry-points."ai_marketplace_monitor.ai"]
+    [project.entry-points."aimm_core.ai"]
     myai = "aimm_myai:MyAIBackend"
 
 An ``[ai.<name>]`` section is served by the provider its ``provider`` names, else by the
@@ -52,7 +52,7 @@ from .utils import BaseConfig, CacheType, Counter, CounterItem, hash_dict, hilig
 if TYPE_CHECKING:
     from .store import StoreScope
 
-ENTRY_POINT_GROUP = "ai_marketplace_monitor.ai"
+ENTRY_POINT_GROUP = "aimm_core.ai"
 
 
 def marketplace_context(marketplace_config: Any) -> str:

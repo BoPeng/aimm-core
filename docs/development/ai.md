@@ -13,11 +13,11 @@ services; it registers `openai` and `deepseek`), aimm-ollama (a local server, no
 ## The classes
 
 ```toml
-[project.entry-points."ai_marketplace_monitor.ai"]
+[project.entry-points."aimm_core.ai"]
 myai = "aimm_myai:MyAIBackend"
 ```
 
-| Class | Base class (`ai_marketplace_monitor.ai`) | What it is |
+| Class | Base class (`aimm_core.ai`) | What it is |
 | --- | --- | --- |
 | the options of an `[ai.*]` section | `AIConfig` | aimm's options, plus the service's own |
 | the service | `AIBackend` | `connect` and `complete`, and guidance for the configure chat |
@@ -33,8 +33,8 @@ from typing import Any, ClassVar, Dict, List, Mapping, Type
 
 import requests  # type: ignore
 
-from ai_marketplace_monitor.ai import AIBackend, AIConfig, ListingImage
-from ai_marketplace_monitor.utils import hilight
+from aimm_core.ai import AIBackend, AIConfig, ListingImage
+from aimm_core.utils import hilight
 
 API_KEY_ENV = "MYAI_API_KEY"
 BASE_URL = "https://api.myai.example/v1"
@@ -377,7 +377,7 @@ async def test_ai_example_through_the_engine(monkeypatch: pytest.MonkeyPatch) ->
 
 `FakeResponse` is a small class with `status_code`, `ok`, `headers`, `text` and `json()`.
 `engine.open()` builds the tenants (and their instances) without running anything, so the test
-can fill the demo marketplace first. `retry_after(error)` from `ai_marketplace_monitor.ai`
+can fill the demo marketplace first. `retry_after(error)` from `aimm_core.ai`
 tells, in a unit test, whether your errors carry what aimm needs:
 
 ```python
@@ -387,7 +387,7 @@ assert retry_after(error) == 7
 
 ## Checklist
 
-- [ ] The entry point under `ai_marketplace_monitor.ai`, named after the provider.
+- [ ] The entry point under `aimm_core.ai`, named after the provider.
 - [ ] An `AIConfig` subclass with `api_key_env` and `requires_api_key`, and a `handle_<option>`
       for each option of its own.
 - [ ] `connect` makes the client once, without client-side retries; heavy imports inside it.

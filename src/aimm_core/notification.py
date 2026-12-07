@@ -1,10 +1,10 @@
 """Notifications: the base class of every channel, and the push channels' common message.
 
 A channel is a ``NotificationConfig`` subclass, provided by a plugin that registers its class
-under the entry point group ``ai_marketplace_monitor.notification``, with the channel type as
+under the entry point group ``aimm_core.notification``, with the channel type as
 the name::
 
-    [project.entry-points."ai_marketplace_monitor.notification"]
+    [project.entry-points."aimm_core.notification"]
     mychannel = "aimm_mychannel:MyChannelConfig"
 
 A channel implements ``send_message`` (a push channel, built on ``PushNotificationConfig``,

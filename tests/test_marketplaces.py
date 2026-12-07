@@ -6,13 +6,13 @@ from typing import Any, Dict, List
 
 import pytest
 
-from ai_marketplace_monitor.marketplaces import (
+from aimm_core.marketplaces import (
     item_marketplaces,
     marketplace_class,
     marketplace_type,
     supported_marketplaces,
 )
-from ai_marketplace_monitor.marketplaces.base import MarketplaceConfig
+from aimm_core.marketplaces.base import MarketplaceConfig
 from tests.conftest import DemoMarketplace
 
 
@@ -22,7 +22,7 @@ class OtherMarketplace(DemoMarketplace):
 
 def test_marketplaces_are_a_registry_of_plugins() -> None:
     """Loading, broken plugins and the convention are tested for every family in test_plugins."""
-    assert supported_marketplaces.group == "ai_marketplace_monitor.marketplaces"
+    assert supported_marketplaces.group == "aimm_core.marketplaces"
     assert supported_marketplaces.type_key == "market_type"
     assert supported_marketplaces["demo"] is DemoMarketplace
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import ai_marketplace_monitor
+import aimm_core
 
 HEAVY = ("playwright",)
 
@@ -19,16 +19,16 @@ HEAVY = ("playwright",)
 @pytest.mark.parametrize(
     "module",
     [
-        "ai_marketplace_monitor.utils",
-        "ai_marketplace_monitor.plugins",
-        "ai_marketplace_monitor.evaluations",
-        "ai_marketplace_monitor.marketplaces",
-        "ai_marketplace_monitor.marketplaces.base",
-        "ai_marketplace_monitor.config",
-        "ai_marketplace_monitor.ai",
-        "ai_marketplace_monitor.channels",
-        "ai_marketplace_monitor.digest",
-        "ai_marketplace_monitor.digest_summary",
+        "aimm_core.utils",
+        "aimm_core.plugins",
+        "aimm_core.evaluations",
+        "aimm_core.marketplaces",
+        "aimm_core.marketplaces.base",
+        "aimm_core.config",
+        "aimm_core.ai",
+        "aimm_core.channels",
+        "aimm_core.digest",
+        "aimm_core.digest_summary",
     ],
 )
 def test_import_does_not_load_heavy_packages(module: str) -> None:
@@ -43,17 +43,17 @@ def test_import_does_not_load_heavy_packages(module: str) -> None:
 
 
 def test_no_module_mentions_playwright() -> None:
-    package = Path(ai_marketplace_monitor.__file__).parent
+    package = Path(aimm_core.__file__).parent
     for path in package.rglob("*.py"):
         assert "playwright" not in path.read_text(encoding="utf-8").lower(), path
 
 
 def test_import_does_not_load_the_plugins() -> None:
     code = (
-        "from ai_marketplace_monitor.marketplaces import supported_marketplaces\n"
-        "from ai_marketplace_monitor.ai import supported_ai_backends\n"
-        "from ai_marketplace_monitor.channels import supported_channels\n"
-        "import ai_marketplace_monitor.digest\n"
+        "from aimm_core.marketplaces import supported_marketplaces\n"
+        "from aimm_core.ai import supported_ai_backends\n"
+        "from aimm_core.channels import supported_channels\n"
+        "import aimm_core.digest\n"
         "print([r._loaded for r in (supported_marketplaces, supported_ai_backends, "
         "supported_channels)])"
     )

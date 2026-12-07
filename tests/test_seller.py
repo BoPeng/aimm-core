@@ -9,11 +9,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ai_marketplace_monitor import seller as seller_module
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.seller import seller_from_info, seller_status, seller_warnings
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.testing import MemoryStore
+from aimm_core import seller as seller_module
+from aimm_core.listing import Listing
+from aimm_core.seller import seller_from_info, seller_status, seller_warnings
+from aimm_core.store import StoreScope
+from aimm_core.testing import MemoryStore
 from tests.conftest import DemoItemConfig, DemoMarketplace, DemoMarketplaceConfig, demo_listing
 
 
@@ -121,7 +121,7 @@ def test_sellers_are_cached() -> None:
 
 
 def test_writing_a_seller_again_does_not_postpone_the_next_profile_visit() -> None:
-    from ai_marketplace_monitor.seller import SELLER_CACHE_SECONDS, UNCHECKED_CACHE_SECONDS
+    from aimm_core.seller import SELLER_CACHE_SECONDS, UNCHECKED_CACHE_SECONDS
 
     store = MemoryStore()
     local = store.shared

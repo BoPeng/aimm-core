@@ -9,14 +9,14 @@ import re
 from dataclasses import dataclass
 from typing import ClassVar, List
 
-from ai_marketplace_monitor.marketplaces.base import (
+from aimm_core.marketplaces.base import (
     Fallback,
     ItemConfig,
     MarketItemCommonConfig,
     MarketplaceConfig,
     option,
 )
-from ai_marketplace_monitor.utils import hilight
+from aimm_core.utils import hilight
 
 # the conditions the feed uses
 CONDITIONS = ("new", "like_new", "good", "fair")

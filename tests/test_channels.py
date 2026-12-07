@@ -6,15 +6,15 @@ from typing import Any, Dict
 
 import pytest
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.channels import (
+from aimm_core.ai import AIResponse
+from aimm_core.channels import (
     channel_config,
     notification_section,
     received_sections,
     supported_channels,
 )
-from ai_marketplace_monitor.notification import NotificationStatus
-from ai_marketplace_monitor.testing import demo_listing
+from aimm_core.notification import NotificationStatus
+from aimm_core.testing import demo_listing
 from tests.conftest import DemoChannel, DemoUser
 
 
@@ -130,8 +130,8 @@ def test_a_preset_of_a_channel_is_chosen_by_name_not_by_its_options(
 def test_a_channel_keeps_its_own_defaults_unless_the_user_sets_them() -> None:
     from dataclasses import dataclass
 
-    from ai_marketplace_monitor.notification import COMMON, notification_field
-    from ai_marketplace_monitor.user import user_section
+    from aimm_core.notification import COMMON, notification_field
+    from aimm_core.user import user_section
 
     @dataclass
     class Paced(DemoChannel):

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ai_marketplace_monitor.plugins import Provider, Resource, ResourcePool
+from aimm_core.plugins import Provider, Resource, ResourcePool
 from tests.conftest import DemoMarketplace
 
 # what the resources of a test did, in order: "start <name>", "stop <name>"

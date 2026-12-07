@@ -6,8 +6,8 @@ from typing import Any, Dict
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.region import DEFAULT_RADIUS, RegionConfig
+from aimm_core.config import Config
+from aimm_core.region import DEFAULT_RADIUS, RegionConfig
 from tests.conftest import DemoMarketplace
 
 

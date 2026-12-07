@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_marketplace_monitor.marketplaces.base import (
+from aimm_core.marketplaces.base import (
     Fallback,
     ItemConfig,
     MarketplaceConfig,

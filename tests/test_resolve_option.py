@@ -1,14 +1,14 @@
 from dataclasses import dataclass, fields
 from typing import Any
 
-from ai_marketplace_monitor.marketplaces.base import (
+from aimm_core.marketplaces.base import (
     Fallback,
     MarketItemCommonConfig,
     option,
     option_fallbacks,
     resolve_option,
 )
-from ai_marketplace_monitor.utils import BaseConfig
+from aimm_core.utils import BaseConfig
 from tests.conftest import DemoItemConfig, DemoMarketItemCommonConfig
 
 

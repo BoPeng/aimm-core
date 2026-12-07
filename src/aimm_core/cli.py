@@ -1,7 +1,7 @@
 """The command line: ``aimm run``, ``aimm check`` and ``aimm --version``.
 
 ``aimm run [FILE...]`` runs an engine on the base config (``--config``, by default
-``~/.ai-marketplace-monitor/config.toml``) and the given tenants' files, each a tenant named
+``~/.aimm/config.toml``) and the given tenants' files, each a tenant named
 after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over the base.
 Without tenants' files, the base config is the one tenant. The SQLite database (``aimm.db``)
 and the log are kept next to the base config.
@@ -10,11 +10,11 @@ and the log are kept next to the base config.
 decide; nothing is recorded, and nothing is sent unless ``--notify`` asks for it.
 
 Other commands come with plugins: a package registers a function under the entry point group
-``ai_marketplace_monitor.commands``, which adds its subcommand to aimm's parser
+``aimm_core.commands``, which adds its subcommand to aimm's parser
 (``add_command(commands)``, with ``commands`` the parser's subparsers; see ``config_options``,
 ``open_engine`` and ``run_engine`` for what a command usually needs)::
 
-    [project.entry-points."ai_marketplace_monitor.commands"]
+    [project.entry-points."aimm_core.commands"]
     webui = "aimm_webui.cli:add_command"
 """
 
@@ -39,18 +39,18 @@ if TYPE_CHECKING:
 
 # the entry point groups of plugins, for --version
 PLUGIN_GROUPS = (
-    "ai_marketplace_monitor.marketplaces",
-    "ai_marketplace_monitor.ai",
-    "ai_marketplace_monitor.notification",
-    "ai_marketplace_monitor.store",
-    "ai_marketplace_monitor.commands",
+    "aimm_core.marketplaces",
+    "aimm_core.ai",
+    "aimm_core.notification",
+    "aimm_core.store",
+    "aimm_core.commands",
 )
 # the entry point group of plugins' commands
-COMMANDS_GROUP = "ai_marketplace_monitor.commands"
+COMMANDS_GROUP = "aimm_core.commands"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 CONFIG_NAME = "config.toml"
 DATABASE_NAME = "aimm.db"
-LOG_NAME = "ai-marketplace-monitor.log"
+LOG_NAME = "aimm.log"
 
 
 def versions() -> List[Tuple[str, str]]:
@@ -59,9 +59,9 @@ def versions() -> List[Tuple[str, str]]:
     for group in PLUGIN_GROUPS:
         for entry in entry_points(group=group):
             dist = getattr(entry, "dist", None)
-            if dist is not None and dist.name != "ai-marketplace-monitor":
+            if dist is not None and dist.name != "aimm-core":
                 found[dist.name] = dist.version
-    return [("ai-marketplace-monitor", __version__), *sorted(found.items())]
+    return [("aimm-core", __version__), *sorted(found.items())]
 
 
 def base_config(path: Path | None) -> Path:

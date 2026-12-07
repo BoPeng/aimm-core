@@ -1,10 +1,10 @@
 """The marketplaces aimm searches: the shared base class, and the plugins that implement it.
 
 A marketplace is a plugin: a package that registers a ``Marketplace`` subclass under the
-entry point group ``ai_marketplace_monitor.marketplaces``, with its ``market_type`` as the
+entry point group ``aimm_core.marketplaces``, with its ``market_type`` as the
 name, e.g. in the plugin's ``pyproject.toml``::
 
-    [project.entry-points."ai_marketplace_monitor.marketplaces"]
+    [project.entry-points."aimm_core.marketplaces"]
     mymarket = "aimm_mymarket:MyMarketplace"
 
 ``supported_marketplaces`` maps each installed ``market_type`` to its class. Plugins are
@@ -27,7 +27,7 @@ __all__ = [
     "supported_marketplaces",
 ]
 
-ENTRY_POINT_GROUP = "ai_marketplace_monitor.marketplaces"
+ENTRY_POINT_GROUP = "aimm_core.marketplaces"
 
 supported_marketplaces: Registry[Marketplace] = Registry(
     ENTRY_POINT_GROUP,

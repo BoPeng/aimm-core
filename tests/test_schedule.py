@@ -7,8 +7,8 @@ from datetime import datetime
 
 import pytest
 
-from ai_marketplace_monitor.engine import MemorySource
-from ai_marketplace_monitor.engine.schedule import (
+from aimm_core.engine import MemorySource
+from aimm_core.engine.schedule import (
     DEFAULT_SEARCH_INTERVAL,
     MAX_STRETCH,
     Quotas,
@@ -18,8 +18,8 @@ from ai_marketplace_monitor.engine.schedule import (
     next_interval,
     next_start_at,
 )
-from ai_marketplace_monitor.marketplaces.base import Quota
-from ai_marketplace_monitor.testing import FakeClock, MemoryStore
+from aimm_core.marketplaces.base import Quota
+from aimm_core.testing import FakeClock, MemoryStore
 from tests.engine_util import base_config, make_engine, tenant_config
 
 

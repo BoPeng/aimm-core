@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 from .redact import remember
 
-amm_home = Path(os.environ.get("AIMM_HOME") or Path.home() / ".ai-marketplace-monitor")
+amm_home = Path(os.environ.get("AIMM_HOME") or Path.home() / ".aimm")
 
 
 def ensure_home(home: Path | None = None) -> Path:

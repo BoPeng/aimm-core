@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
+from aimm_core.config import Config
 from tests.conftest import DemoChannel, DemoItemConfig
 
 BASE = """

@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Mapping, Tuple, Type
 from .notification import CHANNEL, RECIPIENT, NotificationConfig, fields_with_role
 from .plugins import Registry
 
-ENTRY_POINT_GROUP = "ai_marketplace_monitor.notification"
+ENTRY_POINT_GROUP = "aimm_core.notification"
 
 
 @dataclass(frozen=True)
