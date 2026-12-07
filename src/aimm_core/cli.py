@@ -304,10 +304,8 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
             logger.info(
                 f"""{hilight("[Check]", "info")} A search would decide: {hilight(result.decision)} (rating threshold {result.threshold})."""
             )
-            told = result.item.notify
-            for user_config in tenant.users:
-                if told is not None and user_config.name not in told:
-                    continue
+            # as a search chooses them: the item's notify, else its marketplace's
+            for user_config in tenant.users_for(result.item, tenant.config.marketplace[name]):
                 user = User(user_config, tenant.logger, tenant.store, account=tenant.name)
                 status = user.notification_status(result.listing)
                 logger.info(

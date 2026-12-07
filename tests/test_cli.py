@@ -127,6 +127,18 @@ def test_check_says_what_a_search_would_decide(
 
 
 @pytest.mark.usefixtures("home")
+def test_check_tells_only_the_users_the_marketplace_names(config: Path, pages: None) -> None:
+    users = '[user.jen]\ndemo_chat = "jen"\n[user.bob]\ndemo_chat = "bob"\n'
+    text = CONFIG.replace('[user]\ndemo_chat = "me"\n', users)
+    config.write_text(
+        text.replace('search_city = "houston"', 'search_city = "houston"\nnotify = "jen"'),
+        encoding="utf-8",
+    )
+    assert cli.main(["check", "5", "--notify", "--for", "bike"]) == 0
+    assert DemoChannel.sent_to == [("jen", "Found 1 new bike from demo")]
+
+
+@pytest.mark.usefixtures("home")
 def test_check_needs_a_listing_of_the_items_marketplaces(
     config: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -9,7 +9,9 @@ import pytest
 
 from aimm_core.config import Config
 from aimm_core.engine import Engine, EngineOptions, MemorySource
+from aimm_core.evaluations import iter_evaluations
 from aimm_core.testing import DemoChannel, DemoMarketplace, MemoryStore, demo_listing
+from aimm_core.utils import CacheType, CounterItem
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -85,6 +87,8 @@ async def run(source: MemorySource, store: Any) -> None:
                 number, f"{word} for sale", description="good"
             )
     await engine.start()
+    # a later run of the same store searches too, though its timer is not due
+    engine.search_now("default")
     await engine.drain()
     await engine.stop()
 
@@ -104,3 +108,77 @@ async def test_each_user_is_told_what_is_theirs_once() -> None:
     DemoChannel.sent_to.clear()
     await run(MemorySource(data), store)
     assert sent() == []
+
+
+ONE_ITEM = BASE + USERS + BIKE
+
+
+def bike_records(store: Any) -> List[str]:
+    return [r.stage for r in iter_evaluations(store.scope("default"), item="bike")]
+
+
+def fail_for(monkeypatch: pytest.MonkeyPatch, who: str) -> None:
+    send = DemoChannel.send_message
+
+    def send_message(self: DemoChannel, title: str, message: str, logger: Any = None) -> bool:
+        return False if self.demo_chat == who else send(self, title, message, logger)
+
+    monkeypatch.setattr(DemoChannel, "send_message", send_message)
+
+
+async def test_a_user_whose_delivery_failed_is_told_later(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, store = MemorySource(tomllib.loads(ONE_ITEM)), MemoryStore()
+    with monkeypatch.context() as broken:
+        fail_for(broken, "bob")
+        await run(source, store)
+    assert sent() == [("jen", "bike")]
+    DemoChannel.sent_to.clear()
+    await run(source, store)
+    assert sent() == [("bob", "bike")]
+    DemoChannel.sent_to.clear()
+    await run(source, store)
+    assert sent() == []
+
+
+async def test_a_new_user_is_told_of_what_others_were() -> None:
+    store = MemoryStore()
+    await run(MemorySource(tomllib.loads(BASE + '[user.jen]\ndemo_chat = "jen"\n' + BIKE)), store)
+    DemoChannel.sent_to.clear()
+    await run(MemorySource(tomllib.loads(ONE_ITEM)), store)
+    assert sent() == [("bob", "bike")]
+
+
+async def test_a_retry_keeps_the_threshold_the_listing_passed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # the demo AI rates 4: enough on the first search only
+    source, store = MemorySource(tomllib.loads(ONE_ITEM + "rating = [4, 5]\n")), MemoryStore()
+    with monkeypatch.context() as broken:
+        fail_for(broken, "bob")
+        await run(source, store)
+    DemoChannel.sent_to.clear()
+    await run(source, store)
+    assert sent() == [("bob", "bike")]
+    assert bike_records(store) == ["notified"]
+
+
+async def test_a_notification_stays_on_record_when_the_item_now_excludes_it() -> None:
+    store = MemoryStore()
+    await run(MemorySource(tomllib.loads(BASE + '[user.jen]\ndemo_chat = "jen"\n' + BIKE)), store)
+    DemoChannel.sent_to.clear()
+    await run(MemorySource(tomllib.loads(ONE_ITEM + 'antikeywords = "sale"\n')), store)
+    assert sent() == []
+    assert bike_records(store) == ["notified"]
+
+
+@pytest.mark.parametrize("bob", ['demo_chat = "bob"\nenabled = false\n', ""])
+async def test_a_user_who_cannot_be_told_does_not_bring_listings_back(bob: str) -> None:
+    text = BASE + '[user.jen]\ndemo_chat = "jen"\n[user.bob]\n' + bob + BIKE
+    source, store = MemorySource(tomllib.loads(text)), MemoryStore()
+    await run(source, store)
+    key = (CacheType.COUNTERS.value, CounterItem.NEW_VALIDATED_LISTING.value, "bike")
+    await run(source, store)
+    await run(source, store)
+    assert store.scope("default").get(key) == 1
