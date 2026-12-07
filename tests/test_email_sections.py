@@ -92,7 +92,7 @@ def test_the_user_receives_email_and_notification_sections(tmp_path: Path) -> No
     channels = {c.name: c.config for c in config.user.channels()}
     # an email section is named email.<name>, so that the two kinds can share a name
     assert list(channels) == ["phone", "email.home", "email.phone"]
-    assert channels["email.home"].mail_to == "me@example.com"
+    assert channels["email.home"].mail_to == "me@example.com"  # type: ignore[attr-defined]
     assert list(digest_channels(config.user)) == ["email.home"]
 
 
