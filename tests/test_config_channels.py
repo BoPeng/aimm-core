@@ -9,17 +9,17 @@ from typing import Any, ClassVar, Dict, List
 
 import pytest
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.channels import supported_channels
-from ai_marketplace_monitor.config import Config, load_config_dicts
-from ai_marketplace_monitor.digest import digest_channels
-from ai_marketplace_monitor.notification import (
+from aimm_core.ai import AIResponse
+from aimm_core.channels import supported_channels
+from aimm_core.config import Config, load_config_dicts
+from aimm_core.digest import digest_channels
+from aimm_core.notification import (
     CHANNEL,
     PushNotificationConfig,
     notification_field,
 )
-from ai_marketplace_monitor.testing import MemoryStore, demo_listing
-from ai_marketplace_monitor.user import User, user_section
+from aimm_core.testing import MemoryStore, demo_listing
+from aimm_core.user import User, user_section
 from tests.conftest import DemoChannel
 
 HEAD = """

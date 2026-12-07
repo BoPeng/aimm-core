@@ -8,17 +8,17 @@ from typing import Any, ClassVar, Dict, List
 
 import pytest
 
-from ai_marketplace_monitor import plugins
-from ai_marketplace_monitor.ai import supported_ai_backends
-from ai_marketplace_monitor.channels import supported_channels
-from ai_marketplace_monitor.marketplaces import supported_marketplaces
-from ai_marketplace_monitor.notification import (
+from aimm_core import plugins
+from aimm_core.ai import supported_ai_backends
+from aimm_core.channels import supported_channels
+from aimm_core.marketplaces import supported_marketplaces
+from aimm_core.notification import (
     CHANNEL,
     PushNotificationConfig,
     notification_field,
 )
-from ai_marketplace_monitor.plugins import Registry, registries, registry
-from ai_marketplace_monitor.store import supported_stores
+from aimm_core.plugins import Registry, registries, registry
+from aimm_core.store import supported_stores
 from tests.conftest import DemoAI, DemoMarketplace
 
 
@@ -87,10 +87,10 @@ def test_every_family_has_a_registry() -> None:
         "storage": supported_stores,
     }
     assert {kind: r.group for kind, r in registries().items()} == {
-        "marketplace": "ai_marketplace_monitor.marketplaces",
-        "ai": "ai_marketplace_monitor.ai",
-        "notification": "ai_marketplace_monitor.notification",
-        "storage": "ai_marketplace_monitor.store",
+        "marketplace": "aimm_core.marketplaces",
+        "ai": "aimm_core.ai",
+        "notification": "aimm_core.notification",
+        "storage": "aimm_core.store",
     }
     assert {kind: r.type_key for kind, r in registries().items()} == {
         "marketplace": "market_type",
@@ -232,7 +232,7 @@ def test_notification_sections_by_their_options(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_every_provider_class_has_the_config_hooks() -> None:
-    from ai_marketplace_monitor.plugins import Provider, provider_classes
+    from aimm_core.plugins import Provider, provider_classes
 
     classes = provider_classes()
     assert {DemoMarketplace, DemoAI} <= set(classes)

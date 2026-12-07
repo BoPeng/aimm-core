@@ -32,16 +32,17 @@ from typing import Any, Dict, List, Mapping, Tuple, Type
 from urllib.parse import urlencode
 
 import requests  # type: ignore
-from ai_marketplace_monitor.evaluations import AVAILABLE, PENDING, SOLD, EvaluationRecord
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.marketplaces.base import (
+
+from aimm_core.evaluations import AVAILABLE, PENDING, SOLD, EvaluationRecord
+from aimm_core.listing import Listing
+from aimm_core.marketplaces.base import (
     Marketplace,
     MarketplaceConfig,
     SearchPage,
     resolve_option,
 )
-from ai_marketplace_monitor.seller import Seller
-from ai_marketplace_monitor.utils import hilight
+from aimm_core.seller import Seller
+from aimm_core.utils import hilight
 
 from . import guidance
 from .config import ExampleItemConfig, ExampleMarketplaceConfig

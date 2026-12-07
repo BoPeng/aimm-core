@@ -3,8 +3,8 @@ from typing import Any, Iterator, List
 
 import pytest
 
-from ai_marketplace_monitor import utils
-from ai_marketplace_monitor.utils import convert_to_seconds, is_substring
+from aimm_core import utils
+from aimm_core.utils import convert_to_seconds, is_substring
 
 
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def test_aimm_home_overrides_the_data_directory(tmp_path: Any) -> None:
         [
             sys.executable,
             "-c",
-            "from ai_marketplace_monitor.utils import amm_home; print(amm_home)",
+            "from aimm_core.utils import amm_home; print(amm_home)",
         ],
         env={**os.environ, "AIMM_HOME": str(data)},
         capture_output=True,

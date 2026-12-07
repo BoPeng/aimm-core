@@ -1,9 +1,9 @@
 """Storage: where the engine keeps its caches, evaluations, queues, schedule and state.
 
 A store is a provider, like a marketplace: a class that registers under the entry point group
-``ai_marketplace_monitor.store``, with its name as the entry point's name::
+``aimm_core.store``, with its name as the entry point's name::
 
-    [project.entry-points."ai_marketplace_monitor.store"]
+    [project.entry-points."aimm_core.store"]
     postgres = "aimm_postgres:PostgresStore"
 
 A ``[storage.<name>]`` section of the engine's base config chooses the store and sets its
@@ -76,7 +76,7 @@ __all__ = [
     "supported_stores",
 ]
 
-ENTRY_POINT_GROUP = "ai_marketplace_monitor.store"
+ENTRY_POINT_GROUP = "aimm_core.store"
 
 # the installed stores by name: sqlite, and the plugins'
 supported_stores: Registry[Store] = Registry(

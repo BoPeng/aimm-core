@@ -12,11 +12,11 @@ aimm-pushover. Read [README.md](README.md) first.
 ## The class
 
 A channel is a single dataclass, a subclass of
-`ai_marketplace_monitor.notification.PushNotificationConfig`: its fields are the options, and its
+`aimm_core.notification.PushNotificationConfig`: its fields are the options, and its
 methods send. It is registered under the channel type:
 
 ```toml
-[project.entry-points."ai_marketplace_monitor.notification"]
+[project.entry-points."aimm_core.notification"]
 mypush = "aimm_mypush:MyPushNotificationConfig"
 ```
 
@@ -31,7 +31,7 @@ from typing import Any, ClassVar, Dict, List, Mapping, Type
 
 import requests  # type: ignore
 
-from ai_marketplace_monitor.notification import (
+from aimm_core.notification import (
     CHANNEL,
     RECIPIENT,
     PushNotificationConfig,
@@ -214,7 +214,7 @@ aimm-telegram does, but only briefly: the call holds the channel.
 Override `notify` for another layout. aimm-ntfy's `ntfy_per_listing` sends each listing as a
 notification of its own, titled with the listing, its photo attached and opening the listing
 when tapped; it builds the text from `listing.price`, `listing.location`, `rating.comment` and
-`seller_status(listing.seller_info)` (from `ai_marketplace_monitor.seller`), sets
+`seller_status(listing.seller_info)` (from `aimm_core.seller`), sets
 `self.message_listings = (listing,)`, and still sends each through `send_message_with_retry` for
 the retries and rate limits. Its `notify` skips listings whose status is `NOTIFIED` unless
 `force` is set, as `PushNotificationConfig.notify` does.
@@ -372,7 +372,7 @@ and in a tenant's file (`check_tenant_sections`, see [marketplace.md](marketplac
 
 ## Checklist
 
-- [ ] The entry point under `ai_marketplace_monitor.notification`, named `notify_method`.
+- [ ] The entry point under `aimm_core.notification`, named `notify_method`.
 - [ ] A `PushNotificationConfig` dataclass: `CHANNEL` fields for how it is sent, `RECIPIENT`
       fields for who receives, all prefixed with the channel type; `required_fields`.
 - [ ] Secret fields named so aimm recognizes them; never in messages or errors.

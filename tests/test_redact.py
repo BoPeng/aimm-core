@@ -7,8 +7,8 @@ from typing import Any, Dict
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.redact import HIDDEN
+from aimm_core.config import Config
+from aimm_core.redact import HIDDEN
 
 from .conftest import demo_listing
 from .engine_util import base_config, run, stock, tenant_config
@@ -85,7 +85,7 @@ async def test_a_job_s_stored_error_hides_it(monkeypatch: pytest.MonkeyPatch) ->
     def broken(*args: Any, **kwargs: Any) -> bool:
         raise RuntimeError(f"channel refused {SECRET}")
 
-    from ai_marketplace_monitor import user
+    from aimm_core import user
 
     monkeypatch.setattr(user.User, "notify", broken)
     await run(engine)

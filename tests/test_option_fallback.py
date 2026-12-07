@@ -4,9 +4,9 @@ from typing import Any, Dict, List, Tuple
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.marketplaces.base import resolve_option
+from aimm_core.config import Config
+from aimm_core.listing import Listing
+from aimm_core.marketplaces.base import resolve_option
 from tests.conftest import (
     DemoAI,
     DemoAIConfig,

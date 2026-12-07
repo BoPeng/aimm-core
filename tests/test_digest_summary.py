@@ -7,9 +7,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ai_marketplace_monitor import digest as dg
-from ai_marketplace_monitor import digest_summary as ds
-from ai_marketplace_monitor.store import StoreScope
+from aimm_core import digest as dg
+from aimm_core import digest_summary as ds
+from aimm_core.store import StoreScope
 from tests.conftest import DemoAI, DemoAIConfig
 
 UNTIL = datetime(2026, 10, 8, 8, 0).timestamp()

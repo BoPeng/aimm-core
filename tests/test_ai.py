@@ -18,8 +18,8 @@ import pytest
 import requests  # type: ignore
 from PIL import Image
 
-from ai_marketplace_monitor import ai as ai_module
-from ai_marketplace_monitor.ai import (
+from aimm_core import ai as ai_module
+from aimm_core.ai import (
     EVALUATE_SYSTEM,
     IMAGE_MAX_SIDE,
     IMAGE_NOTE,
@@ -37,10 +37,10 @@ from ai_marketplace_monitor.ai import (
     parse_answer,
     supported_ai_backends,
 )
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.marketplaces.base import MarketplaceConfig
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.utils import CacheType, Counter, CounterItem
+from aimm_core.listing import Listing
+from aimm_core.marketplaces.base import MarketplaceConfig
+from aimm_core.store import StoreScope
+from aimm_core.utils import CacheType, Counter, CounterItem
 from tests.conftest import DemoAI, DemoAIConfig, DemoItemConfig, DemoMarketplaceConfig
 
 
@@ -605,7 +605,7 @@ def test_hooks_have_neutral_defaults() -> None:
 def test_an_answer_is_kept_when_only_what_decides_on_it_changes(tenant_store: StoreScope) -> None:
     from dataclasses import replace
 
-    from ai_marketplace_monitor.testing import demo_listing
+    from aimm_core.testing import demo_listing
 
     listing = demo_listing("1")
     item = DemoItemConfig(name="bike", search_phrases=["bike"], description="carbon")

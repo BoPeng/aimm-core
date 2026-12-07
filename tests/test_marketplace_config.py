@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from ai_marketplace_monitor.marketplaces.base import (
+from aimm_core.marketplaces.base import (
     MarketplaceConfig,
     is_location,
     location_value,

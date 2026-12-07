@@ -7,19 +7,19 @@ from pathlib import Path
 from typing import Any, Dict
 
 import pytest
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.engine import Engine, EngineOptions, MemorySource
-from ai_marketplace_monitor.engine.sources import check_tenant_sections, monitor_settings
-from ai_marketplace_monitor.evaluations import EXCLUDED, NOTIFIED, SOLD, iter_evaluations
-from ai_marketplace_monitor.marketplaces import supported_marketplaces
-from ai_marketplace_monitor.testing import (
+from aimm_example_marketplace import ExampleMarketplace, FeedSearch
+
+from aimm_core.config import Config
+from aimm_core.engine import Engine, EngineOptions, MemorySource
+from aimm_core.engine.sources import check_tenant_sections, monitor_settings
+from aimm_core.evaluations import EXCLUDED, NOTIFIED, SOLD, iter_evaluations
+from aimm_core.marketplaces import supported_marketplaces
+from aimm_core.testing import (
     DemoAI,
     DemoChannel,
     MemoryStore,
     install_demo_providers,
 )
-
-from aimm_example_marketplace import ExampleMarketplace, FeedSearch
 
 FEED: Dict[str, Any] = {
     "listings": [

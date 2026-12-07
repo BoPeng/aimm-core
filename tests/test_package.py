@@ -1,7 +1,7 @@
 """The package installs and knows its version."""
 
-import ai_marketplace_monitor
+import aimm_core
 
 
 def test_the_package_has_a_version() -> None:
-    assert ai_marketplace_monitor.__version__ != "0.0.0+unknown"
+    assert aimm_core.__version__ != "0.0.0+unknown"

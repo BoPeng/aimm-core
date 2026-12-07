@@ -6,10 +6,10 @@ from typing import Any, List
 
 import pytest
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.engine import MemorySource, check_listing
-from ai_marketplace_monitor.engine.pipeline import message_groups, status_candidates
-from ai_marketplace_monitor.evaluations import (
+from aimm_core.ai import AIResponse
+from aimm_core.engine import MemorySource, check_listing
+from aimm_core.engine.pipeline import message_groups, status_candidates
+from aimm_core.evaluations import (
     EXCLUDED,
     NOTIFIED,
     REJECTED,
@@ -17,9 +17,9 @@ from ai_marketplace_monitor.evaluations import (
     EvaluationRecord,
     iter_evaluations,
 )
-from ai_marketplace_monitor.marketplaces.base import DataPolicy
-from ai_marketplace_monitor.testing import DemoAI, DemoChannel, DemoMarketplace, demo_listing
-from ai_marketplace_monitor.utils import CacheType, CounterItem
+from aimm_core.marketplaces.base import DataPolicy
+from aimm_core.testing import DemoAI, DemoChannel, DemoMarketplace, demo_listing
+from aimm_core.utils import CacheType, CounterItem
 from tests.engine_util import base_config, detailed, run, single, stock, tenant_config
 
 
@@ -202,7 +202,7 @@ async def test_a_changed_item_decides_again() -> None:
 
 
 async def test_ai_services_are_tried_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    from ai_marketplace_monitor import ai
+    from aimm_core import ai
 
     monkeypatch.setattr(ai.time, "sleep", lambda seconds: None)
     config = {

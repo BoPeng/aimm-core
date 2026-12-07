@@ -22,7 +22,7 @@ aimm itself.
 
 ```toml
 # pyproject.toml of the plugin
-[project.entry-points."ai_marketplace_monitor.marketplaces"]
+[project.entry-points."aimm_core.marketplaces"]
 example = "aimm_example_marketplace:ExampleMarketplace"
 ```
 
@@ -31,10 +31,10 @@ it (`market_type = "example"`), or the section's own name (`[marketplace.example
 
 | Group | Serves | The class is a subclass of | Type key |
 | --- | --- | --- | --- |
-| `ai_marketplace_monitor.marketplaces` | `[marketplace.<name>]` | `ai_marketplace_monitor.marketplaces.base.Marketplace` | `market_type` |
-| `ai_marketplace_monitor.ai` | `[ai.<name>]` | `ai_marketplace_monitor.ai.AIBackend` | `provider` |
-| `ai_marketplace_monitor.notification` | `[notification.<name>]` | `ai_marketplace_monitor.notification.NotificationConfig` | `type` |
-| `ai_marketplace_monitor.commands` | `aimm <command>` | a function, see [Command plugins](#command-plugins) | |
+| `aimm_core.marketplaces` | `[marketplace.<name>]` | `aimm_core.marketplaces.base.Marketplace` | `market_type` |
+| `aimm_core.ai` | `[ai.<name>]` | `aimm_core.ai.AIBackend` | `provider` |
+| `aimm_core.notification` | `[notification.<name>]` | `aimm_core.notification.NotificationConfig` | `type` |
+| `aimm_core.commands` | `aimm <command>` | a function, see [Command plugins](#command-plugins) | |
 
 One package may register several entry points. aimm-openai registers `openai` and `deepseek`
 (two `AIBackend` classes); aimm-email registers `email` and `gmail` (a preset subclass);
@@ -43,7 +43,7 @@ aimm-unitysvc registers an AI service and a channel under the same name, `unitys
 ### How aimm loads plugins
 
 - A registry loads its entry points the first time it is read, never while aimm itself is
-  imported. A plugin can therefore import anything from `ai_marketplace_monitor` at module
+  imported. A plugin can therefore import anything from `aimm_core` at module
   level.
 - A plugin that fails to import, or whose class is not a subclass of the group's base class,
   is left out with a warning. aimm keeps running; a section whose type key names it gets an
@@ -84,7 +84,7 @@ provider, and builds the dataclass with the section's values. You never parse TO
 ### Files and layers
 
 A tenant is one user with one configuration file. `aimm run alice.toml bob.toml` runs two
-tenants over the base config `~/.ai-marketplace-monitor/config.toml`; `aimm run` alone runs the
+tenants over the base config `~/.aimm/config.toml`; `aimm run` alone runs the
 base config as the only tenant. A tenant's configuration is built from three layers, later ones
 winning (a table the next layer also has is refined key by key):
 
@@ -117,7 +117,7 @@ Each option is a dataclass field. After the values are set, aimm calls a method
 `handle_<option>` for each field, in the order the fields are declared, if the class has one.
 That is where a plugin checks and normalizes a value (a string into a list, a number into
 range) and raises `ValueError` with a message for the user. Use `hilight(name)` from
-`ai_marketplace_monitor.utils` for section names in messages; the log renders its markup.
+`aimm_core.utils` for section names in messages; the log renders its markup.
 
 ### Secrets are `${VAR}` references
 
@@ -148,7 +148,7 @@ A plugin may also read a default from an environment variable itself when the op
 
 ### Built-in sections and owned tables
 
-Every provider class inherits these hooks from `ai_marketplace_monitor.plugins.Provider`:
+Every provider class inherits these hooks from `aimm_core.plugins.Provider`:
 
 | Hook | What it does |
 | --- | --- |
@@ -184,7 +184,7 @@ Name the package `aimm-<name>` and its module `aimm_<name>`. A typical plugin:
 
 ```
 aimm-example-marketplace/
-  pyproject.toml          # the dependency on ai-marketplace-monitor, and the entry point
+  pyproject.toml          # the dependency on aimm-core, and the entry point
   src/aimm_example_marketplace/
     __init__.py           # exports the provider class(es)
     config.py             # the option dataclasses
@@ -203,11 +203,11 @@ version = "0.1.0"
 description = "A toy marketplace for AI Marketplace Monitor: listings read from a JSON feed"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
-keywords = ["ai-marketplace-monitor", "aimm"]
-dependencies = ["ai-marketplace-monitor>=1.0.0.dev0,<2", "requests>=2.30.0"]
+keywords = ["aimm-core", "aimm"]
+dependencies = ["aimm-core>=0.1.0,<1", "requests>=2.30.0"]
 
 # the plugin: the marketplace type "example" is served by this class
-[project.entry-points."ai_marketplace_monitor.marketplaces"]
+[project.entry-points."aimm_core.marketplaces"]
 example = "aimm_example_marketplace:ExampleMarketplace"
 
 [build-system]
@@ -221,7 +221,7 @@ dev = ["pytest>=8", "pytest-asyncio>=1.1.0"]
 asyncio_mode = "auto"
 ```
 
-- Depend on `ai-marketplace-monitor` with an upper bound on the major version (`<2`), and
+- Depend on `aimm-core` with an upper bound on the major version (`<2`), and
   declare every library you import, even one the core happens to install (`requests`).
 - The core is AGPL-3.0-or-later. A plugin chooses its own license; several first-party plugins
   are Apache-2.0.
@@ -233,7 +233,7 @@ asyncio_mode = "auto"
 
 ```bash
 uv venv .venv
-uv pip install -p .venv/bin/python --no-sources -e ../ai-marketplace-monitor -e . pytest pytest-asyncio
+uv pip install -p .venv/bin/python --no-sources -e ../aimm-core -e . pytest pytest-asyncio
 .venv/bin/python -m pytest
 ```
 
@@ -242,7 +242,7 @@ only on `PYTHONPATH` is not found.
 
 ## Testing
 
-`ai_marketplace_monitor.testing` is the plugin SDK. It has fake providers for the parts of
+`aimm_core.testing` is the plugin SDK. It has fake providers for the parts of
 aimm your plugin does not provide, so that a test can run the whole engine offline:
 
 | Helper | What it is |
@@ -258,8 +258,8 @@ aimm your plugin does not provide, so that a test can run the whole engine offli
 An engine run in a test (from the example's tests):
 
 ```python
-from ai_marketplace_monitor.engine import Engine, EngineOptions, MemorySource
-from ai_marketplace_monitor.testing import MemoryStore, install_demo_providers
+from aimm_core.engine import Engine, EngineOptions, MemorySource
+from aimm_core.testing import MemoryStore, install_demo_providers
 
 # no polling, short waits: the engine runs until it has nothing left to do
 FAST = {"poll_interval": 0, "notify_settle": 0.005, "retry_delay": 0.005, "idle_wait": 0.02}
@@ -275,10 +275,10 @@ await engine.stop()
 `MemorySource(base)` runs the base config as the tenant `default`; `MemorySource(base,
 {"alice": {...}})` adds tenants. `engine.instances(cls)` returns the provider instances of a
 class, and `iter_evaluations(engine.tenants["default"].store)` (from
-`ai_marketplace_monitor.evaluations`) what aimm decided about each listing. Set
+`aimm_core.evaluations`) what aimm decided about each listing. Set
 `use_images = false` in the AI section of a test, or the core downloads each listing's photo.
 
-Run the configuration through `Config.from_dict(data)` (from `ai_marketplace_monitor.config`)
+Run the configuration through `Config.from_dict(data)` (from `aimm_core.config`)
 to test validation; `partial=True` accepts a config without marketplaces, items or a user.
 
 ## The configure chat and MCP
@@ -322,17 +322,17 @@ A tool is a dict:
 ## Command plugins
 
 A package can add a subcommand to `aimm` by registering a function under
-`ai_marketplace_monitor.commands`. aimm calls it with the parser's subparsers when it builds its
+`aimm_core.commands`. aimm calls it with the parser's subparsers when it builds its
 parser; the function adds its own parser and sets `func`, which `aimm` calls with the parsed
 arguments and whose return value is the exit status. From aimm-webui, shortened:
 
 ```toml
-[project.entry-points."ai_marketplace_monitor.commands"]
+[project.entry-points."aimm_core.commands"]
 webui = "aimm_webui.cli:add_command"
 ```
 
 ```python
-from ai_marketplace_monitor.cli import config_options, tenant_files
+from aimm_core.cli import config_options, tenant_files
 
 
 def add_command(commands: Any) -> None:
@@ -349,7 +349,7 @@ def webui_command(args: argparse.Namespace) -> int:
     return run(args)
 ```
 
-`ai_marketplace_monitor.cli` also has what a command that runs the engine needs:
+`aimm_core.cli` also has what a command that runs the engine needs:
 `setup_logging(verbose, log_dir)`, `open_engine(args.path, args.tenants, logger,
 **engine_options)` (the engine of the base config and tenant files, its database next to the
 base config), and `run_engine(engine, *also)`, which runs the engine until SIGINT or SIGTERM

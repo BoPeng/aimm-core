@@ -4,11 +4,11 @@ version = "0.1.0"
 description = "A toy marketplace for AI Marketplace Monitor: listings read from a JSON feed"
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
-keywords = ["ai-marketplace-monitor", "aimm"]
-dependencies = ["ai-marketplace-monitor>=1.0.0.dev0,<2", "requests>=2.30.0"]
+keywords = ["aimm-core", "aimm"]
+dependencies = ["aimm-core>=0.1.0,<1", "requests>=2.30.0"]
 
 # the plugin: the marketplace type "example" is served by this class
-[project.entry-points."ai_marketplace_monitor.marketplaces"]
+[project.entry-points."aimm_core.marketplaces"]
 example = "aimm_example_marketplace:ExampleMarketplace"
 
 [build-system]

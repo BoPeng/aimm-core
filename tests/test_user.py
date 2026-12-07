@@ -8,17 +8,17 @@ from typing import Any, ClassVar, Dict, List
 
 import pytest
 
-from ai_marketplace_monitor.channels import supported_channels
-from ai_marketplace_monitor.notification import (
+from aimm_core.channels import supported_channels
+from aimm_core.notification import (
     CHANNEL,
     RECIPIENT,
     NotificationStatus,
     PushNotificationConfig,
     notification_field,
 )
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.testing import MemoryStore
-from ai_marketplace_monitor.user import (
+from aimm_core.store import StoreScope
+from aimm_core.testing import MemoryStore
+from aimm_core.user import (
     User,
     UserConfig,
     recipient_options,
@@ -122,7 +122,7 @@ def test_what_was_sent_to_a_user_is_remembered(
 
 
 def test_a_disabled_user_is_not_notified(tenant_store: StoreScope) -> None:
-    from ai_marketplace_monitor.ai import AIResponse
+    from aimm_core.ai import AIResponse
     from tests.conftest import DemoItemConfig
 
     user = User(UserConfig(name="me", enabled=False), store=tenant_store)

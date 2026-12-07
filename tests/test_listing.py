@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.store import StoreScope
-from ai_marketplace_monitor.testing import MemoryStore
+from aimm_core.listing import Listing
+from aimm_core.store import StoreScope
+from aimm_core.testing import MemoryStore
 from tests.conftest import demo_listing
 
 

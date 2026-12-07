@@ -1,12 +1,12 @@
 [project]
-name = "ai-marketplace-monitor"
-version = "1.0.0.dev0"
+name = "aimm-core"
+version = "0.1.0"
 description = "AI-rated alerts for marketplace listings"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
 requires-python = ">=3.10"
 license = { text = "AGPL-3.0-or-later" }
-keywords = ["ai-marketplace-monitor", "aimm", "marketplace", "ai"]
+keywords = ["aimm-core", "aimm", "marketplace", "ai"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: End Users/Desktop",
@@ -26,31 +26,12 @@ dependencies = [
   "tomli>=2.0.1; python_version < '3.11'",
 ]
 
-# bundles of plugins: pip install "ai-marketplace-monitor[community]", or several at once
-# ("ai-marketplace-monitor[community,unitysvc]")
 [project.optional-dependencies]
-# the web UI, the configure chat and the MCP server, which every bundle has
+# the web UI, the configure chat and the MCP server: pip install "aimm-core[ui]"
 ui = ["aimm-webui", "aimm-configure", "aimm-mcp"]
-# eBay, the common AI services (paid, self-hosted, or a CLI on a subscription) and channels
-community = [
-  "ai-marketplace-monitor[ui]",
-  "aimm-ebay",
-  "aimm-openai",
-  "aimm-anthropic",
-  "aimm-ollama",
-  "aimm-subscription",
-  "aimm-email",
-  "aimm-ntfy",
-  "aimm-pushover",
-  "aimm-pushbullet",
-  "aimm-telegram",
-]
-# eBay, with UnitySVC for both the AI and the notifications
-unitysvc = ["ai-marketplace-monitor[ui]", "aimm-ebay", "aimm-unitysvc"]
 
 [project.scripts]
-aimm = "ai_marketplace_monitor.cli:main"
-ai-marketplace-monitor = "ai_marketplace_monitor.cli:main"
+aimm = "aimm_core.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/BoPeng/aimm-core"
@@ -79,17 +60,6 @@ override-dependencies = [
   "aimm-webui; python_version < '3'",
   "aimm-configure; python_version < '3'",
   "aimm-mcp; python_version < '3'",
-  "aimm-ebay; python_version < '3'",
-  "aimm-openai; python_version < '3'",
-  "aimm-anthropic; python_version < '3'",
-  "aimm-ollama; python_version < '3'",
-  "aimm-subscription; python_version < '3'",
-  "aimm-email; python_version < '3'",
-  "aimm-ntfy; python_version < '3'",
-  "aimm-pushover; python_version < '3'",
-  "aimm-pushbullet; python_version < '3'",
-  "aimm-telegram; python_version < '3'",
-  "aimm-unitysvc; python_version < '3'",
 ]
 
 [tool.pytest.ini_options]
@@ -157,20 +127,20 @@ unfixable = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 # queries are built from fixed SQL and placeholders; values are always parameters
-"src/ai_marketplace_monitor/store/sqlite.py" = ["S608"]
+"src/aimm_core/store/sqlite.py" = ["S608"]
 
 [tool.ruff.lint.flake8-bugbear]
 # field factories that only wrap dataclasses.field(...) with metadata (RUF009)
 extend-immutable-calls = [
-  "ai_marketplace_monitor.marketplaces.base.option",
-  "ai_marketplace_monitor.notification.notification_field",
+  "aimm_core.marketplaces.base.option",
+  "aimm_core.notification.notification_field",
 ]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai_marketplace_monitor"]
+known-first-party = ["aimm_core"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

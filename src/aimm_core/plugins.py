@@ -4,18 +4,18 @@ aimm's core is vendor-neutral. Every kind (family) of section that names a servi
 served by plugins, each a package that registers a class under the family's entry point
 group, with the provider's name as the entry point's name::
 
-    [project.entry-points."ai_marketplace_monitor.ai"]
+    [project.entry-points."aimm_core.ai"]
     myai = "aimm_myai:MyAIBackend"
 
 The families, each with its entry point group, the option naming a section's provider (its
 type key) and the class a provider is:
 
-- ``[marketplace.<name>]``: ``ai_marketplace_monitor.marketplaces``, ``market_type``,
+- ``[marketplace.<name>]``: ``aimm_core.marketplaces``, ``market_type``,
   a ``Marketplace`` (``marketplaces.base``);
-- ``[ai.<name>]``: ``ai_marketplace_monitor.ai``, ``provider``, an ``AIBackend`` (``ai``);
-- ``[notification.<name>]``: ``ai_marketplace_monitor.notification``, ``type``, a channel:
+- ``[ai.<name>]``: ``aimm_core.ai``, ``provider``, an ``AIBackend`` (``ai``);
+- ``[notification.<name>]``: ``aimm_core.notification``, ``type``, a channel:
   a ``NotificationConfig`` subclass (``notification``);
-- ``[storage.<name>]``: ``ai_marketplace_monitor.store``, ``provider``, a ``Store``
+- ``[storage.<name>]``: ``aimm_core.store``, ``provider``, a ``Store``
   (``store``): where the engine keeps its data (SQLite by default).
 
 Every family finds the provider of a section the same way (``Registry.resolve``): the

@@ -43,20 +43,20 @@ from typing import TYPE_CHECKING, Any, ClassVar, Dict, List
 
 import requests  # type: ignore
 
-from ai_marketplace_monitor.ai import AIResponse
-from ai_marketplace_monitor.digest import render_full_digest
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.notification import (
+from aimm_core.ai import AIResponse
+from aimm_core.digest import render_full_digest
+from aimm_core.listing import Listing
+from aimm_core.notification import (
     CHANNEL,
     RECIPIENT,
     NotificationConfig,
     NotificationStatus,
     notification_field,
 )
-from ai_marketplace_monitor.seller import seller_status
+from aimm_core.seller import seller_status
 
 if TYPE_CHECKING:
-    from ai_marketplace_monitor.digest import Digest
+    from aimm_core.digest import Digest
 
 API_URL = "https://api.mymail.example/v1/send"
 
@@ -175,7 +175,7 @@ Return whether the email was sent: aimm records the listings as notified only wh
 user's channels sent them.
 
 - **Write about the seller every time**, with `seller_status(listing.seller_info)` from
-  `ai_marketplace_monitor.seller`. It always says something ("not verified" when nothing is
+  `aimm_core.seller`. It always says something ("not verified" when nothing is
   known), so that a message without a word about the seller is not mistaken for a checked one.
 - Escape everything that comes from a listing in HTML (`html.escape`, or a template engine with
   autoescaping: aimm-email's Jinja2 environment escapes every value).
@@ -199,7 +199,7 @@ channels end their lists with "...and 3 more items in the email digest". Write
 `full_digest_where` to read well after "more items" (`" in the email digest"`).
 
 Override `send_digest(digest, logger)` and render the `Digest` (from
-`ai_marketplace_monitor.digest`):
+`aimm_core.digest`):
 
 | `Digest` | |
 | --- | --- |
@@ -216,7 +216,7 @@ Override `send_digest(digest, logger)` and render the `Digest` (from
 
 The helpers aimm-email uses:
 
-| Helper (`ai_marketplace_monitor.digest`) | |
+| Helper (`aimm_core.digest`) | |
 | --- | --- |
 | `render_full_digest(digest)` | The full digest as plain text: totals, then each item with its matches, updates and rejected listings. Use it for the text part. |
 | `split_quiet(digest)` | The items with something in the window, and the quiet ones (to list in one line). |
@@ -306,7 +306,7 @@ def check_login(
 ## Checklist
 
 - [ ] A `NotificationConfig` dataclass (not `PushNotificationConfig`) under
-      `ai_marketplace_monitor.notification`.
+      `aimm_core.notification`.
 - [ ] `notify` renders HTML and text, with `seller_status` for every listing, leaves out
       `NOTIFIED` listings unless `force`, and sends through `send_message_with_retry`.
 - [ ] `send_digest` sends the full digest, with `render_full_digest` for the text part;

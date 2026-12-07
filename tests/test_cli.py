@@ -8,10 +8,10 @@ from typing import Any, Tuple
 
 import pytest
 
-from ai_marketplace_monitor import __version__, cli
-from ai_marketplace_monitor.engine import Engine
-from ai_marketplace_monitor.listing import Listing
-from ai_marketplace_monitor.testing import DemoChannel, DemoMarketplace, demo_listing
+from aimm_core import __version__, cli
+from aimm_core.engine import Engine
+from aimm_core.listing import Listing
+from aimm_core.testing import DemoChannel, DemoMarketplace, demo_listing
 
 CONFIG = """
 [marketplace.demo]
@@ -59,8 +59,8 @@ def pages(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_version_lists_aimm_and_its_plugins(capsys: pytest.CaptureFixture) -> None:
     assert cli.main(["--version"]) == 0
-    assert capsys.readouterr().out.splitlines()[0] == f"ai-marketplace-monitor {__version__}"
-    assert cli.versions()[0] == ("ai-marketplace-monitor", __version__)
+    assert capsys.readouterr().out.splitlines()[0] == f"aimm-core {__version__}"
+    assert cli.versions()[0] == ("aimm-core", __version__)
 
 
 def test_without_a_command_the_help_is_shown(capsys: pytest.CaptureFixture) -> None:

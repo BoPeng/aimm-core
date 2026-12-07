@@ -8,15 +8,15 @@ from typing import Any, Dict
 
 import pytest
 
-from ai_marketplace_monitor.engine import DEFAULT_TENANT, FileSource, MemorySource
-from ai_marketplace_monitor.engine.sources import (
+from aimm_core.engine import DEFAULT_TENANT, FileSource, MemorySource
+from aimm_core.engine.sources import (
     TenantData,
     check_tenant_sections,
     monitor_settings,
     tenant_config_data,
 )
-from ai_marketplace_monitor.testing import DemoChannel, DemoMarketplace, demo_listing
-from ai_marketplace_monitor.utils import MonitorConfig
+from aimm_core.testing import DemoChannel, DemoMarketplace, demo_listing
+from aimm_core.utils import MonitorConfig
 from tests.engine_util import base_config, make_engine, run, stock, tenant_config
 
 BASE = """

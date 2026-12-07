@@ -9,9 +9,9 @@ from typing import Any, ClassVar, List, Type
 
 import pytest
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.marketplaces import supported_marketplaces
-from ai_marketplace_monitor.marketplaces.base import ItemConfig, MarketplaceConfig
+from aimm_core.config import Config
+from aimm_core.marketplaces import supported_marketplaces
+from aimm_core.marketplaces.base import ItemConfig, MarketplaceConfig
 from tests.conftest import DemoMarketplace, DemoMarketplaceConfig
 
 USER = '[user]\ndemo_chat = "1"\n'

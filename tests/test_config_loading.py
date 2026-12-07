@@ -15,17 +15,17 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
-from ai_marketplace_monitor.ai import supported_ai_backends
-from ai_marketplace_monitor.channels import supported_channels
-from ai_marketplace_monitor.config import (
+from aimm_core.ai import supported_ai_backends
+from aimm_core.channels import supported_channels
+from aimm_core.config import (
     Config,
     load_config_dicts,
     load_system_config,
     section_owners,
     system_config_files,
 )
-from ai_marketplace_monitor.marketplaces import supported_marketplaces
-from ai_marketplace_monitor.notification import CHANNEL, PushNotificationConfig, notification_field
+from aimm_core.marketplaces import supported_marketplaces
+from aimm_core.notification import CHANNEL, PushNotificationConfig, notification_field
 from tests.conftest import DemoAI, DemoMarketplace
 
 CONFIG = """
