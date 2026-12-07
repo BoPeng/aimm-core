@@ -334,7 +334,8 @@ class Engine:
         layers = snapshot.tenants[name]
         if layers.error is not None:
             raise ValueError(layers.error)
-        check_tenant_sections(name, layers.data, settings)
+        if not layers.own:  # a file of config.d has no limits
+            check_tenant_sections(name, layers.data, settings)
         logger = self.logger.getChild(name)
         config = Config.from_dict(tenant_config_data(snapshot.base, layers), logger)
         tenant = Tenant(name, config, version, self.store.scope(name), logger)

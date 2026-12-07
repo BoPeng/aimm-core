@@ -24,6 +24,16 @@ git+https://github.com/...`).
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
 removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
+## Configuration files
+
+- `~/.aimm/config.toml` is the configuration (`AIMM_HOME` sets another folder).
+- `aimm run --config mine.toml` lays your own file over it: one configuration, one user.
+- For several users, give each a file in `~/.aimm/config.d`, e.g. `config.d/jennifer.toml`,
+  and edit it with `aimm configure --config ~/.aimm/config.d/jennifer.toml`. Every `*.toml`
+  there is run, as a user named after it, over `config.toml`; one with a mistake is left out
+  and the others run. Items in `config.toml` stay your own: the users of `config.d` get
+  everything else in it, so give each their own `[user]` to say where alerts go.
+
 ## Email
 
 aimm sends email through any SMTP server, with an `[email.<name>]` section:
@@ -91,7 +101,6 @@ aimm configure              # write ~/.aimm/config.toml in a chat
 aimm run                    # monitor what it describes
 aimm webui                  # the same, with a web UI
 aimm run --config mine.toml   # config.toml with your own file over it
-aimm run alice.toml bob.toml  # several users: one per file, each over config.toml
 aimm check URL              # what aimm would decide about a listing
 ```
 

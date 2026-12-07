@@ -2,10 +2,9 @@
 
 ``aimm run`` runs an engine on the base config, ``~/.aimm/config.toml`` (``AIMM_HOME`` sets
 another folder). ``--config FILE`` lays your own file over it: the two are one
-configuration. For several users, ``aimm run FILE...`` gives their files instead, each a
-tenant named after its file (``alice.toml`` is tenant ``alice``) whose sections are laid over
-the base within its limits. The SQLite database (``aimm.db``) and the log are kept next to
-the base config.
+configuration. For several users, put a file for each in ``~/.aimm/config.d``: each ``*.toml``
+there is a user named after it (``alice.toml`` is ``alice``), laid over the base. The SQLite
+database (``aimm.db``) and the log are kept next to the base config.
 
 ``aimm check URL...`` runs the pipeline on listings, as a search would, and says what it would
 decide; nothing is recorded, and nothing is sent unless ``--notify`` asks for it.
@@ -51,6 +50,8 @@ PLUGIN_GROUPS = (
 COMMANDS_GROUP = "aimm_core.commands"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 CONFIG_NAME = "config.toml"
+# beside the base config: a file for each user
+CONFIG_DIR = "config.d"
 DATABASE_NAME = "aimm.db"
 LOG_NAME = "aimm.log"
 
@@ -158,7 +159,13 @@ def open_engine(
     base = base_config(path)
     ensure_home(base.parent)
     files = [p.expanduser().resolve() for p in tenants]
-    source = FileSource(base, files, logger=logger, layer=layer_file(path, layer))
+    source = FileSource(
+        base,
+        files,
+        logger=logger,
+        layer=layer_file(path, layer),
+        directory=base.parent / CONFIG_DIR,
+    )
     engine_options = EngineOptions(
         store_defaults={"path": str(base.parent / DATABASE_NAME)}, **options
     )
@@ -200,10 +207,8 @@ def run_command(args: argparse.Namespace) -> int:
     base = base_config(args.path)
     ensure_home(base.parent)
     logger = setup_logging(args.verbose, base.parent)
-    given = [*args.tenants, *([args.layer] if args.layer is not None else [])]
-    missing = [str(p) for p in given if not p.expanduser().exists()]
-    if missing:
-        logger.error(f"""{hilight("[Config]", "fail")} No such file: {", ".join(missing)}.""")
+    if args.layer is not None and not args.layer.expanduser().exists():
+        logger.error(f"""{hilight("[Config]", "fail")} No such file: {args.layer}.""")
         return 1
     try:
         engine = _engine(args, logger)
@@ -213,7 +218,7 @@ def run_command(args: argparse.Namespace) -> int:
     snapshot = engine.source.snapshot()
     if not snapshot.tenants and snapshot.error is None:
         logger.error(
-            f"""{hilight("[Config]", "fail")} Nothing to run: {base} has no items, and no tenant's file was given."""
+            f"""{hilight("[Config]", "fail")} Nothing to run: {base} has no items, and there is no file in {base.parent / CONFIG_DIR}."""
         )
         return 1
     try:
@@ -237,6 +242,12 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
         if not engine.tenants:
             errors = "; ".join(e for _, e in engine.errors.values())
             logger.error(f"""{hilight("[Check]", "fail")} No valid config. {errors}""")
+            return 1
+        if len(engine.tenants) > 1:
+            names = ", ".join(sorted(engine.tenants))
+            logger.error(
+                f"""{hilight("[Check]", "fail")} Several users ({names}): choose one's file with --config."""
+            )
             return 1
         tenant = next(iter(engine.tenants.values()))
         items = list(tenant.config.item_targets)
@@ -293,7 +304,6 @@ async def _check(engine: "Engine", args: argparse.Namespace, logger: logging.Log
 def check_command(args: argparse.Namespace) -> int:
     """Run the pipeline on listings (``aimm check``)."""
     logger = setup_logging(args.verbose, None)
-    args.tenants = [args.tenant] if args.tenant is not None else []
     try:
         engine = _engine(args, logger)
         return asyncio.run(_check(engine, args, logger))
@@ -340,20 +350,15 @@ def parser() -> argparse.ArgumentParser:
     common = config_options
 
     run = commands.add_parser("run", help="run the monitor")
-    tenant_files(run)
     common(run)
+    run.set_defaults(tenants=[])
     run.set_defaults(func=run_command)
 
     check = commands.add_parser("check", help="run the pipeline on listings, without searching")
     check.add_argument("urls", nargs="+", metavar="URL", help="listing URLs or ids")
     common(check)
+    check.set_defaults(tenants=[])
     check.add_argument("--for", dest="item", help="the item to check them for")
-    check.add_argument(
-        "--tenant",
-        type=Path,
-        metavar="FILE",
-        help="the tenant's file, laid over the base config (default: the base config alone)",
-    )
     check.add_argument("--notify", action="store_true", help="send the listings to the user")
     check.add_argument(
         "--refresh",

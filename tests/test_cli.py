@@ -86,18 +86,19 @@ def test_run_without_items_or_tenants_says_so(
     (tmp_path / "config.toml").write_text("[ai.demo]\n", encoding="utf-8")
     assert cli.main(["run"]) == 1
     assert "Nothing to run" in caplog.text
-    assert cli.main(["run", str(tmp_path / "alice.toml")]) == 1
+    assert cli.main(["run", "--config", str(tmp_path / "mine.toml")]) == 1
     assert "No such file" in caplog.text
 
 
 @pytest.mark.usefixtures("home")
-def test_run_runs_a_tenant_of_each_file_over_the_base(
+def test_run_runs_a_user_of_each_file_in_config_d(
     tmp_path: Path, pages: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     base = CONFIG.split("[user]")[0]
     (tmp_path / "config.toml").write_text(base, encoding="utf-8")
+    (tmp_path / "config.d").mkdir()
     for name in ("alice", "bob"):
-        (tmp_path / f"{name}.toml").write_text(
+        (tmp_path / "config.d" / f"{name}.toml").write_text(
             f'[user]\ndemo_chat = "{name}"\n[item.bike]\nsearch_phrases = "bike"\n',
             encoding="utf-8",
         )
@@ -113,8 +114,7 @@ def test_run_runs_a_tenant_of_each_file_over_the_base(
         await self.stop()
 
     monkeypatch.setattr(Engine, "run", run_once)
-    files = [str(tmp_path / "alice.toml"), str(tmp_path / "bob.toml")]
-    assert cli.main(["run", *files]) == 0
+    assert cli.main(["run"]) == 0
     assert seen == [["alice", "bob"]]
     assert sorted(DemoChannel.sent_to) == [
         ("alice", "Found 1 new bike from demo"),
