@@ -8,8 +8,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from aimm_core.plugins import Provider, Resource, ResourcePool
+from aimm_core import plugins
+from aimm_core.plugins import RESOURCES_GROUP, Provider, Resource, ResourcePool
 from tests.conftest import DemoMarketplace
+from tests.engine_util import single
 
 # what the resources of a test did, in order: "start <name>", "stop <name>"
 EVENTS: List[str] = []
@@ -153,3 +155,58 @@ def test_a_provider_declares_its_resources_and_is_handed_the_pool() -> None:
 def test_providers_need_no_resources_and_add_no_pages() -> None:
     assert Provider.resources() == () and Provider.web_pages() == ()
     Provider().use_resources(ResourcePool())
+
+
+# ----------------------------------------------------------- resources of installed packages
+
+
+def _registered(monkeypatch: pytest.MonkeyPatch, *classes: Any) -> None:
+    """Make these classes the resources that installed packages register."""
+    entries = []
+    for cls in classes:
+        entry = MagicMock(value=f"pkg:{getattr(cls, '__name__', cls)}")
+        entry.name = getattr(cls, "name", "broken")
+        if isinstance(cls, Exception):
+            entry.load.side_effect = cls
+        else:
+            entry.load.return_value = cls
+        entries.append(entry)
+
+    def entry_points(group: str) -> List[Any]:
+        return entries if group == RESOURCES_GROUP else []
+
+    monkeypatch.setattr(plugins, "entry_points", entry_points)
+
+
+def test_installed_resources_start_without_any_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    _registered(monkeypatch, Counter, Other)
+    pool = ResourcePool()
+    pool.start_installed()
+    assert EVENTS == ["start test.counter", "start test.other"]
+    # a provider that declares one later gets the one started, not another
+    assert pool.get(Counter).started == 1
+
+
+def test_an_installed_resource_that_fails_is_logged_and_the_others_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _registered(monkeypatch, ImportError("no module"), Unstartable, Other)
+    logger = MagicMock()
+    pool = ResourcePool(logger)
+    pool.start_installed()
+    assert "test.other" in pool and "test.unstartable" not in pool
+    messages = [str(call) for call in logger.warning.call_args_list]
+    assert any("no module" in m for m in messages) and any("cannot start" in m for m in messages)
+
+
+def test_the_engine_runs_installed_resources_for_as_long_as_it_is_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _registered(monkeypatch, Counter)
+    engine = single()
+    engine.open()
+    assert EVENTS == ["start test.counter"]
+    engine.open()  # already open: not started again
+    assert EVENTS == ["start test.counter"]
+    engine.close()
+    assert EVENTS[-1] == "stop test.counter"

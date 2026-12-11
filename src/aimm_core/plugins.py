@@ -40,8 +40,10 @@ A provider may also need something that lives as long as aimm runs rather than o
 such as aimm-browser's shared Chromium: a resource (``Resource``). It declares the resources
 it needs (``resources``), and is handed the pool they live in (``use_resources``); the pool
 (``ResourcePool``) starts each the first time it is asked for, and stops them all at
-shutdown. aimm knows nothing about what a resource is. Pages a provider adds to the web UI are
-declared the same way (``web_pages``).
+shutdown. aimm knows nothing about what a resource is. A package can also register a resource
+that needs no provider (entry point group ``aimm_core.resources``): the engine starts it when it
+opens, so it runs whenever the package is installed, and providers use it through the pool as
+any other. Pages a provider adds to the web UI are declared the same way (``web_pages``).
 
 Plugins are loaded the first time a registry is read, never while aimm itself is imported, so a
 plugin can import anything from aimm. A plugin that cannot be loaded is reported (``errors``)
@@ -72,10 +74,14 @@ from typing import (
 
 from .utils import hilight
 
+# the entry point group of resources that start with the engine, whatever providers are configured
+RESOURCES_GROUP = "aimm_core.resources"
+
 if TYPE_CHECKING:
     from .store import StoreScope
 
 __all__ = [
+    "RESOURCES_GROUP",
     "Provider",
     "Registry",
     "Resource",
@@ -147,6 +153,22 @@ class ResourcePool:
         for cls in type(provider).resources():
             self.get(cls)
         provider.use_resources(self)
+
+    def start_installed(self: "ResourcePool") -> None:
+        """Start the resources that installed packages register (``RESOURCES_GROUP``).
+
+        A resource that cannot be loaded or started is reported and left out: it never stops
+        aimm. One that failed to start is tried again when a provider asks for it (``get``).
+        """
+        for entry in entry_points(group=RESOURCES_GROUP):
+            try:
+                self.get(entry.load())
+            except Exception as e:
+                message = f"The {entry.name} resource ({entry.value}) cannot be started: {e}"
+                if self.logger:
+                    self.logger.warning(message)
+                else:
+                    warnings.warn(message, stacklevel=2)
 
     def stop_all(self: "ResourcePool") -> None:
         """Stop every started resource, the last started first.

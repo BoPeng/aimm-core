@@ -211,6 +211,8 @@ class Engine:
             self.store.recover()
         self.quotas = Quotas(self.store.shared)
         self.pool = ProviderPool(self.store.shared, self.resources, self.logger)
+        # what installed packages run for as long as aimm does (aimm-browser's Chromium)
+        self.resources.start_installed()
         self._opened = True
         self._add_engine_timers()
         self.sync()
