@@ -175,8 +175,13 @@ Every provider class inherits these hooks from `aimm_core.plugins.Provider`:
   and a `stop()`. When the engine makes an instance, it starts the resources the class
   declares (once per run: later instances get the same ones), hands the instance the pool with
   `use_resources(pool)`, and stops them all at shutdown. `pool.get(cls)` returns the started
-  resource. `start` should be cheap: aimm-browser launches Chromium only when the first page
-  is needed.
+  resource.
+- A package that offers something to run whenever it is installed, with no config section
+  (aimm-browser's Chromium), registers its resource class in the entry point group
+  `aimm_core.resources`. The engine starts it when it opens, before any provider, and a
+  provider that declares or asks for it gets the same instance. A resource that cannot be
+  loaded or started is logged and left out; it never stops aimm. `start` must return quickly:
+  start slow work in the background.
 - `web_pages()` lists pages a provider adds to the web UI (aimm-browser's browser view); what
   a page is is defined by aimm-webui.
 
