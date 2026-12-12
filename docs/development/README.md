@@ -201,7 +201,7 @@ aimm-example-marketplace/
     test_marketplace.py
 ```
 
-The `pyproject.toml` of [the example](examples/aimm-example-marketplace/pyproject.toml):
+The `pyproject.toml` of [the example](https://github.com/BoPeng/aimm-core/blob/main/docs/development/examples/aimm-example-marketplace/pyproject.toml):
 
 ```toml
 [project]
@@ -362,6 +362,29 @@ def webui_command(args: argparse.Namespace) -> int:
 base config), and `run_engine(engine, *also)`, which runs the engine until SIGINT or SIGTERM
 with other awaitables (a web server) beside it. A command whose function raises while being
 added is skipped with a message; the other commands still work.
+
+## Documenting a plugin
+
+The documentation site of aimm, [ai-marketplace-monitor.readthedocs.io](https://ai-marketplace-monitor.readthedocs.io),
+is built from the `docs/` folders of the packages. When the site is built, it takes the latest
+release (`vX.Y.Z` tag) of each package listed in `docs/modular-repos.txt` of the
+[ai-marketplace-monitor repository](https://github.com/BoPeng/ai-marketplace-monitor), so a
+plugin is documented by:
+
+- `docs/index.md`: a general description of the package: what it is, how to install it, and a
+  "What it provides" list linking to the pages below.
+- one page for each kind of plugin it provides, named after the entry point group:
+  `marketplaces.md`, `ai.md`, `notification.md`, `email.md`, `commands.md` or `resources.md`. It
+  has the setup, the options and what the configure chat can do for that kind. A package that
+  provides several kinds has several pages.
+- a short `README.md`: the description, how to install it, and a link to its page of the site.
+  Put `Documentation = "https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/<package>/index.html"`
+  in `[project.urls]` of `pyproject.toml`.
+
+Write links to the repository's own files as absolute URLs, since the pages are copied into the
+site. What a package provides is read from its `aimm_core.*` entry points, so the site lists it
+by feature without any further step. To have a plugin listed, open a pull request that adds it
+to `docs/modular-repos.txt`.
 
 ## Releasing
 
