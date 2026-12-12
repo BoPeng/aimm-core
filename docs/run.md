@@ -18,20 +18,26 @@ It needs Python 3.10 or higher. The configuration is `~/.aimm/config.toml` (`AIM
 
 ## Self-hosted: home lab and NAS
 
-aimm is meant to run around the clock on a home server or NAS, from the app store of your platform. The stores install the generic image of the [Docker section](#docker), the web UI on port 8467 with a data folder at `/data`, and you add marketplaces, AI services and notification channels from **Settings > Plugins** in the web UI. The templates of every platform set the same things: the web UI's sign-in (the user `admin` and a generated password, in `webui-password` in the data folder), `PUID` and `PGID` where the platform has them, the time zone, and 1 GB of shared memory for the browser a marketplace plugin uses.
+aimm is meant to run around the clock on a home server or NAS, from the app store of your platform, or from a recipe where there is no store yet. Both install the generic image of the [Docker section](#docker), the web UI on port 8467 with a data folder at `/data`, and you add marketplaces, AI services and notification channels from **Settings > Plugins** in the web UI. The recipe of every platform sets the same things: the web UI's sign-in (the user `admin` and a generated password, in `webui-password` in the data folder), `PUID` and `PGID` where the platform has them, the time zone, and 1 GB of shared memory for the browser a marketplace plugin uses.
 
-| Platform | How to install | Status |
+Each platform has one of three statuses:
+
+- **Official**: aimm is listed in the platform's own app store.
+- **Community**: aimm is listed in a store or collection that the community runs.
+- **Recipe**: aimm is not in a store yet. You add it yourself from a recipe, the template file for that platform. Every platform here lets a user add an app this way, so a recipe works whatever the status of the store.
+
+| Platform | Status | Install |
 | --- | --- | --- |
-| **Unraid** | Community Applications | Listed. |
-| **Portainer** | App Templates, with the URL of the community collection that lists aimm | Listed in the community collection (Lissy93/portainer-templates), not in Portainer's own list. |
-| **CasaOS and ZimaOS** | App Store | Submitted to the store (IceWhaleTech/CasaOS-AppStore#1079); until it is accepted, **Custom Install > Import** with the Compose file. |
-| **Umbrel** | App Store | Submitted to the store (getumbrel/umbrel-apps#6175). |
-| **Cosmos Cloud** | Servapps market | Submitted to the market (azukaar/cosmos-servapps-official#313); until then, import the Compose file. |
-| **TrueNAS SCALE** | Apps, community train | Proposed to the apps repository (truenas/apps#6044); until then, install by YAML. |
-| **Synology and QNAP** | Container Manager or Container Station, with the Compose file | No app store for Docker apps on either, so by Compose file. |
-| **Runtipi** | A custom app store | No community store accepts outside submissions. |
+| **Unraid** | Official | Community Applications, Unraid's app store. Recipe: [`unraid/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/unraid). |
+| **Portainer** | Community | App Templates, with the URL of the community collection that lists aimm (Lissy93/portainer-templates); not in Portainer's own list. Recipe: [`portainer/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/portainer). |
+| **CasaOS and ZimaOS** | Recipe | **App Store > Custom Install > Import**: [`casaos/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/casaos). Submitted to the official store (IceWhaleTech/CasaOS-AppStore#1079). |
+| **Umbrel** | Recipe | [`umbrel/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/umbrel). Submitted to the official store (getumbrel/umbrel-apps#6175). |
+| **Cosmos Cloud** | Recipe | Import the Compose file: [`cosmos/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/cosmos). Submitted to the official market (azukaar/cosmos-servapps-official#313). |
+| **TrueNAS SCALE** | Recipe | Install via YAML: [`truenas/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/truenas). Proposed to the apps repository (truenas/apps#6044). |
+| **Synology and QNAP** | Recipe | Container Manager or Container Station with the [Compose file](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/docker-compose). Neither has an app store for Docker apps. |
+| **Runtipi** | Recipe | A custom app store: [`runtipi/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/runtipi). No community store accepts outside submissions. |
 
-The templates were tried on CasaOS, Portainer, Umbrel, TrueNAS and Cosmos, but not yet on a real Unraid, Synology or QNAP host. [Issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) tracks every platform; check it for what has been accepted since this page was written. The image is also on Docker Hub as `bopeng/ai-marketplace-monitor`, so that a NAS image search finds it. The templates install `ghcr.io/bopeng/ai-marketplace-monitor`, which holds only the aimm 0.10 releases until the modular image of the [Docker section](#docker) is released.
+The recipes were tried on CasaOS, Portainer, Umbrel, TrueNAS and Cosmos, but not yet on a real Unraid, Synology or QNAP host. [Issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) tracks every platform; check it for what has been accepted since this page was written. The image is also on Docker Hub as `bopeng/ai-marketplace-monitor`, so that a NAS image search finds it. The recipes and the stores install `ghcr.io/bopeng/ai-marketplace-monitor`, which holds only the aimm 0.10 releases until the modular image of the [Docker section](#docker) is released; the recipes linked here are those of 0.10.
 
 ## Docker
 
