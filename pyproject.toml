@@ -1,6 +1,6 @@
 [project]
 name = "aimm-core"
-version = "0.1.3"
+version = "0.1.4"
 description = "AI-rated alerts for marketplace listings"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -28,8 +28,28 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# the web UI, the configure chat and the MCP server: pip install "aimm-core[ui]"
+# Bundles, installed as extras: pip install "aimm-core[community]". Each lists its packages
+# in full, so that an extra never depends on another. Keep the README's table in step.
+# base: the web UI, the configure chat and the MCP server; plugins are added as needed
+base = ["aimm-webui", "aimm-configure", "aimm-mcp"]
+# the same as base, under its earlier name
 ui = ["aimm-webui", "aimm-configure", "aimm-mcp"]
+# base, and UnitySVC for AI, notifications and email (also with a key you made yourself)
+unitysvc = ["aimm-webui", "aimm-configure", "aimm-mcp", "aimm-unitysvc"]
+# base, and the AI services, email and notification channels that need only an account or key
+community = [
+  "aimm-webui",
+  "aimm-configure",
+  "aimm-mcp",
+  "aimm-openai",
+  "aimm-anthropic",
+  "aimm-ollama",
+  "aimm-email",
+  "aimm-ntfy",
+  "aimm-pushover",
+  "aimm-pushbullet",
+  "aimm-telegram",
+]
 
 [project.scripts]
 aimm = "aimm_core.cli:main"
