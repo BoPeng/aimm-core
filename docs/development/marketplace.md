@@ -6,7 +6,7 @@ which to send, writes the messages and the daily digest, and remembers what it h
 plugin turns an item's options into searches, reads the results, and reads a listing's page,
 its seller's profile and whether it sold.
 
-This guide follows a complete plugin, [aimm-example-marketplace](examples/aimm-example-marketplace/),
+This guide follows a complete plugin, [aimm-example-marketplace](https://github.com/BoPeng/aimm-core/tree/main/docs/development/examples/aimm-example-marketplace),
 a toy marketplace whose listings come from a JSON feed (a local file or an http(s) URL). Its
 tests run the whole engine: a search finds listings, the demo AI rates them, and the demo
 channel receives the message. Every code block here is taken from that package, unless it

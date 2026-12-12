@@ -1,6 +1,6 @@
 [project]
 name = "aimm-core"
-version = "0.1.4"
+version = "0.1.5"
 description = "AI-rated alerts for marketplace listings"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -56,6 +56,7 @@ aimm = "aimm_core.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/BoPeng/aimm-core"
+Documentation = "https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-core/index.html"
 Issues = "https://github.com/BoPeng/aimm-core/issues"
 
 [build-system]
