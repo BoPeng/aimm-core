@@ -1,8 +1,8 @@
 # Ways to run aimm
 
-aimm runs in three ways: on your own machine, in Docker, and hosted. To try it without installing anything, use [the hosted aimm on UnitySVC](#hosted-by-unitysvc). They use the same packages and the same configuration; they differ in who installs and runs them.
+aimm runs hosted by UnitySVC, self-hosted on a home lab or NAS, in Docker, or with pip on any computer. To try it without installing anything, use [the hosted aimm on UnitySVC](#hosted-by-unitysvc). All of them use the same packages and the same configuration; they differ in who installs and runs them.
 
-## Self-hosted, with pip
+## With pip, on any computer
 
 Install a bundle (see [Install](index.md#install)), add the marketplaces you use, and run it:
 
@@ -15,6 +15,23 @@ aimm webui                           # the same, with a web UI
 ```
 
 It needs Python 3.10 or higher. The configuration is `~/.aimm/config.toml` (`AIMM_HOME` names another folder), and each account keeps its database and log next to it: see [Configuration, accounts, users and email](configuration.md). To update, run `pip install -U` with the same bundle.
+
+## Self-hosted: home lab and NAS
+
+aimm is meant to run around the clock on a home server or NAS, from the app store of your platform. The stores install the generic image of the [Docker section](#docker), the web UI on port 8467 with a data folder at `/data`, and you add marketplaces, AI services and notification channels from **Settings > Plugins** in the web UI. The templates of every platform set the same things: the web UI's sign-in (the user `admin` and a generated password, in `webui-password` in the data folder), `PUID` and `PGID` where the platform has them, the time zone, and 1 GB of shared memory for the browser a marketplace plugin uses.
+
+| Platform | How to install | Status |
+| --- | --- | --- |
+| **Unraid** | Community Applications | Listed. |
+| **Portainer** | App Templates, with the URL of the community collection that lists aimm | Listed in the community collection (Lissy93/portainer-templates), not in Portainer's own list. |
+| **CasaOS and ZimaOS** | App Store | Submitted to the store (IceWhaleTech/CasaOS-AppStore#1079); until it is accepted, **Custom Install > Import** with the Compose file. |
+| **Umbrel** | App Store | Submitted to the store (getumbrel/umbrel-apps#6175). |
+| **Cosmos Cloud** | Servapps market | Submitted to the market (azukaar/cosmos-servapps-official#313); until then, import the Compose file. |
+| **TrueNAS SCALE** | Apps, community train | Proposed to the apps repository (truenas/apps#6044); until then, install by YAML. |
+| **Synology and QNAP** | Container Manager or Container Station, with the Compose file | No app store for Docker apps on either, so by Compose file. |
+| **Runtipi** | A custom app store | No community store accepts outside submissions. |
+
+The templates were tried on CasaOS, Portainer, Umbrel, TrueNAS and Cosmos, but not yet on a real Unraid, Synology or QNAP host. [Issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) tracks every platform; check it for what has been accepted since this page was written. The image is also on Docker Hub as `bopeng/ai-marketplace-monitor`, so that a NAS image search finds it. The templates install `ghcr.io/bopeng/ai-marketplace-monitor`, which holds only the aimm 0.10 releases until the modular image of the [Docker section](#docker) is released.
 
 ## Docker
 
@@ -50,7 +67,7 @@ The quickest way to try or use aimm: [UnitySVC runs it for you](https://unitysvc
 
 The [service page](https://unitysvc.com/services/labs/aimm-unitysvc) has the steps and a support room with the seller.
 
-## Hosted: aimm for other people
+## Running aimm for other people
 
 To run aimm yourself for several users, each with a configuration of their own:
 
