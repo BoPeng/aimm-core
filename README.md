@@ -26,6 +26,15 @@ installed. (`aimm-core[ui]` is the earlier name of `base`.)
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
 removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
+## Ways to run aimm
+
+- **Local, with pip**: `pip install "aimm-core[community]"`, then `aimm configure` and `aimm run` (or `aimm webui`). Python 3.10 or higher; the configuration is `~/.aimm/config.toml`.
+- **Self-hosted, on a home lab or NAS**: aimm is **official** in Unraid's Community Applications, **community** in Portainer's community template collection, and installs from a **recipe** (a template file) on CasaOS and ZimaOS, Umbrel, Cosmos, TrueNAS SCALE, Synology, QNAP and Runtipi, where it is not in a store yet. The status of each is tracked in [issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417). Plugins are installed from the web UI.
+- **Docker**: two images, and both install more plugins from the web UI's **Settings > Plugins**, with no rebuild: the generic image (`ghcr.io/bopeng/ai-marketplace-monitor`, whose modular release is not published yet) has the web UI, configure chat and MCP server; the UnitySVC image (`ghcr.io/unitysvc-labs/aimm-unitysvc`) adds UnitySVC, eBay and Facebook Marketplace. Copy `.env.example` to `.env` and run `docker compose up -d` with the [Compose files](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose), then open <http://localhost:8467>.
+- **Hosted by UnitySVC**: [UnitySVC runs aimm for you](https://unitysvc.com/services/labs/aimm-unitysvc), nothing to install: **$15 a month, about $0.50 a day, billed by the minute** while it runs, plus the AI at its own price. To run it for several users yourself: one engine with a configuration file for each user (`aimm run alice.toml bob.toml`), or one container for each user on a cluster.
+
+Each is described, with the commands, in [Ways to run aimm](https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-core/run.html).
+
 ## Documentation
 
 Configuration, accounts, users, email, every package, and the plugin developer guide: **[aimm-core on the AI Marketplace Monitor documentation](https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-core/index.html)**.
