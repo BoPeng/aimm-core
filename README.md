@@ -30,7 +30,7 @@ removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
 
 - **Self-hosted, with pip**: `pip install "aimm-core[community]"`, then `aimm configure` and `aimm run` (or `aimm webui`). Python 3.10 or higher; the configuration is `~/.aimm/config.toml`.
 - **Docker**: two images, and both install more plugins from the web UI's **Settings > Plugins**, with no rebuild: the generic image (`ghcr.io/bopeng/ai-marketplace-monitor`, whose modular release is not published yet) has the web UI, configure chat and MCP server; the UnitySVC image (`ghcr.io/unitysvc-labs/aimm-unitysvc`) adds UnitySVC, eBay and Facebook Marketplace. Copy `.env.example` to `.env` and run `docker compose up -d` with the [Compose files](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose), then open <http://localhost:8467>.
-- **Hosted**: aimm for other people, either one engine with a configuration file for each user (`aimm run alice.toml bob.toml`) or one container for each user on a cluster.
+- **Hosted by UnitySVC**: [UnitySVC runs aimm for you](https://unitysvc.com/services/labs/aimm-unitysvc), nothing to install: **$15 a month, about $0.50 a day, billed by the minute** while it runs, plus the AI at its own price. Or run it for several users yourself: one engine with a configuration file for each user (`aimm run alice.toml bob.toml`), or one container for each user on a cluster.
 
 Each is described, with the commands, in [Ways to run aimm](https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-core/run.html).
 
