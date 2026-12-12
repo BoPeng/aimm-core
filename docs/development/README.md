@@ -366,8 +366,8 @@ added is skipped with a message; the other commands still work.
 ## Documenting a plugin
 
 The documentation site of aimm, [ai-marketplace-monitor.readthedocs.io](https://ai-marketplace-monitor.readthedocs.io),
-is built from the `docs/` folders of the packages. When the site is built, it takes the latest
-release (`vX.Y.Z` tag) of each package listed in `docs/modular-repos.txt` of the
+is built from the `docs/` folders of the packages. When the site is built, it takes the default
+branch of each package listed in `docs/modular-repos.txt` of the
 [ai-marketplace-monitor repository](https://github.com/BoPeng/ai-marketplace-monitor), so a
 plugin is documented by:
 
