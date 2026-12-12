@@ -18,22 +18,27 @@ It needs Python 3.10 or higher. The configuration is `~/.aimm/config.toml` (`AIM
 
 ## Docker
 
-The image of aimm for UnitySVC, `ghcr.io/unitysvc-labs/aimm-unitysvc`, is aimm with its web UI, configure chat and MCP server, the UnitySVC AI, notifications and email, eBay, and Facebook Marketplace with the browser it needs (Chromium on a virtual display, shown on the web UI's Browser page for a login or a CAPTCHA). It uses the Compose files in the [`docker-compose/`](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose) folder of aimm-unitysvc:
+There are two images, and **both can install more plugins while they run**. Open the web UI, go to **Settings > Plugins**, and aimm lists its known packages with their latest versions on PyPI. Install one (an AI service, a notification channel, a marketplace), upgrade or uninstall it, or install a package that is not on PyPI from a URL such as `git+https://github.com/BoPeng/aimm-facebook`. aimm then restarts and loads it. You never rebuild the image to add a plugin. The page is in [the web UI's documentation](../aimm-webui/commands.md); outside Docker it only lists the packages, and you install them with pip.
+
+| Image | What it has | Status |
+| --- | --- | --- |
+| **Generic**, `ghcr.io/bopeng/ai-marketplace-monitor` | aimm with its web UI, configure chat and MCP server, and what a browser marketplace needs (Chromium's libraries, a virtual display, and VNC in the web UI's Browser page for a login or a CAPTCHA). Everything else is installed from **Settings > Plugins**. | The release workflow pushes it, but only the classic 0.10.x versions are published so far: there is no modular release yet. |
+| **UnitySVC**, `ghcr.io/unitysvc-labs/aimm-unitysvc` | The same, with the UnitySVC AI, notifications and email, eBay and Facebook Marketplace already installed. | Published. |
+
+Run either with Docker Compose, mapping port 8467 and a data folder (`/data` in the container), which holds the configuration, the database and the logs. For the UnitySVC image, use the Compose files in the [`docker-compose/`](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose) folder of aimm-unitysvc:
 
 ```bash
 cp .env.example .env && chmod 600 .env   # then edit .env: your keys and settings
 docker compose up -d
 ```
 
-Open <http://localhost:8467>. Without a Facebook login in `.env`, sign in as `admin`, with the password that the container generates in `data/webui-password`. The configuration and the database are in `./data`, and the configure chat runs in the container:
+Open <http://localhost:8467>. Without a Facebook login in `.env`, sign in as `admin`, with the password that the container generates in `data/webui-password`. The configure chat runs in the container:
 
 ```bash
 docker compose exec aimm aimm configure
 ```
 
-An MCP client such as Claude Code or Codex connects at `http://localhost:8467/mcp` with the token in `data/mcp-token`. The [aimm-unitysvc documentation](../aimm-unitysvc/index.md) has the details: the two configuration files, Traefik, and building the image yourself. To update, pull the newer image and recreate the container.
-
-A general image without UnitySVC, with the web UI and with plugins installed from its Settings page, is not published yet.
+An MCP client such as Claude Code or Codex connects at `http://localhost:8467/mcp` with the token in `data/mcp-token`. The [aimm-unitysvc documentation](../aimm-unitysvc/index.md) has the details of the UnitySVC image: the two configuration files, Traefik, and building the image yourself. To update the image, pull the newer one and recreate the container. Plugins are installed inside the container, not in the data folder, so a recreated container has only the plugins of its image: install the others again from **Settings > Plugins** (your configuration and data are kept in the data folder).
 
 ## Hosted: aimm for other people
 
