@@ -1,8 +1,8 @@
 # Ways to run aimm
 
-aimm runs hosted by UnitySVC, self-hosted on a home lab or NAS, in Docker, or with pip on any computer. To try it without installing anything, use [the hosted aimm on UnitySVC](#hosted-by-unitysvc). All of them use the same packages and the same configuration; they differ in who installs and runs them.
+aimm runs locally on your own computer (with pip), self-hosted on a home lab or NAS, in Docker, or hosted by UnitySVC. To try it without installing anything, use [the hosted aimm on UnitySVC](#hosted-by-unitysvc). All of them use the same packages and the same configuration; they differ in who installs and runs them.
 
-## With pip, on any computer
+## Local, with pip
 
 Install a bundle (see [Install](index.md#install)), add the marketplaces you use, and run it:
 
