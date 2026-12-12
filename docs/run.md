@@ -45,7 +45,7 @@ There are two images, and **both can install more plugins while they run**. Open
 
 | Image | What it has | Status |
 | --- | --- | --- |
-| **Generic**, `ghcr.io/bopeng/ai-marketplace-monitor` | aimm with its web UI, configure chat and MCP server, and what a browser marketplace needs (Chromium's libraries, a virtual display, and VNC in the web UI's Browser page for a login or a CAPTCHA). Everything else is installed from **Settings > Plugins**. | The release workflow pushes it, but only the classic 0.10.x versions are published so far: there is no modular release yet. |
+| **Generic**, `ghcr.io/bopeng/ai-marketplace-monitor` | aimm with its web UI, configure chat and MCP server, and what a browser marketplace needs (Chromium's libraries, a virtual display, and VNC in the web UI's Browser page for a login or a CAPTCHA). Everything else is installed from **Settings > Plugins**. | Not published yet. The release workflow pushes it, but `latest` and every tag are still the classic aimm 0.10 releases, the last being 0.10.17, which have the classic web UI but not the modular plugins. This row describes the modular image to come. |
 | **UnitySVC**, `ghcr.io/unitysvc-labs/aimm-unitysvc` | The same, with the UnitySVC AI, notifications and email, eBay and Facebook Marketplace already installed. | Published. |
 
 Run either with Docker Compose, mapping port 8467 and a data folder (`/data` in the container), which holds the configuration, the database and the logs. For the UnitySVC image, use the Compose files in the [`docker-compose/`](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose) folder of aimm-unitysvc:
