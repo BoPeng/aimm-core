@@ -40,6 +40,7 @@ This repository is being built; see NOTICE.md for where it comes from.
 
 ## More
 
+- [Ways to run aimm](run.md): self-hosted with pip, Docker, and hosted for other people
 - [Configuration, accounts, users and email](configuration.md)
 - [Packages and bundles](packages.md): every plugin and the bundle that includes it
 - [Plugin developer guide](development/README.md): write a marketplace, AI service, notification channel or email provider
