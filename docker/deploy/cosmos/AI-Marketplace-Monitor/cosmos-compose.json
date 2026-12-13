@@ -18,7 +18,7 @@
   },
   "services": {
     "{ServiceName}": {
-      "image": "ghcr.io/bopeng/ai-marketplace-monitor:latest",
+      "image": "ghcr.io/bopeng/aimm:latest",
       "container_name": "{ServiceName}",
       "restart": "unless-stopped",
       "environment": [

@@ -7,14 +7,14 @@
   "port": 8467,
   "id": "ai-marketplace-monitor",
   "tipi_version": 6,
-  "version": "1.0.0",
+  "version": "0.1.5",
   "categories": [
     "automation"
   ],
   "description": "Watch online marketplaces for the items you describe, have an AI rate each listing, and get notified of good deals. Marketplaces, AI services and notification channels are plugins you install from the web UI.",
   "short_desc": "Find marketplace deals with AI.",
   "author": "BoPeng",
-  "source": "https://github.com/unitysvc-labs/ai-marketplace-monitor",
+  "source": "https://github.com/BoPeng/aimm-core",
   "form_fields": [
     {
       "type": "password",

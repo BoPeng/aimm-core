@@ -10,7 +10,7 @@
 # See https://github.com/BoPeng/aimm-core/tree/main/docker
 services:
   aimm:
-    image: ghcr.io/bopeng/ai-marketplace-monitor:latest
+    image: ghcr.io/bopeng/aimm:latest
     restart: unless-stopped
     # The container starts as root only to run aimm as PUID:PGID, the apps user and group that
     # own the dataset; it also gives that user aimm's installation, so that the web UI can

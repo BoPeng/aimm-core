@@ -12,10 +12,9 @@ The image already has what a browser marketplace such as aimm-facebook needs: Ch
 system libraries, a virtual display, and VNC in the web UI's Browser page, for a login or a
 CAPTCHA.
 
-The image is `ghcr.io/bopeng/ai-marketplace-monitor`, the name of the classic aimm's image,
-so that the app stores that list aimm keep working. A release `vX.Y.Z` of aimm-core pushes
-`ghcr.io/bopeng/ai-marketplace-monitor:X.Y.Z` (amd64 and arm64), after building and testing
-it. `latest` stays on the classic aimm 0.10.17 until it is decided to move it.
+The image is `ghcr.io/bopeng/aimm`. A release `vX.Y.Z` of aimm-core pushes `ghcr.io/bopeng/aimm:X.Y.Z`
+(amd64 and arm64) and moves `latest` to it, after building and testing it. It is not the classic aimm's
+image, `ghcr.io/bopeng/ai-marketplace-monitor` (0.10 and earlier), which keeps its own tags.
 
 Templates for self-hosted app stores (Unraid, CasaOS, Portainer, Umbrel, Runtipi, TrueNAS SCALE, Cosmos) are in [`deploy/`](deploy/).
 

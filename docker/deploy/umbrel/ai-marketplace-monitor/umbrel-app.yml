@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: AI Marketplace Monitor
-version: "1.0.0"
+version: "0.1.5"
 tagline: Find marketplace deals with AI
 description: >-
   AI Marketplace Monitor (aimm) watches online marketplaces for the items you describe,
@@ -23,16 +23,16 @@ description: >-
   The web UI also serves MCP at /mcp, so that Claude Code, Codex or another MCP client can
   configure and use aimm.
 releaseNotes: >-
-  aimm 1.0 is a new core with plugins. Marketplaces, AI services and notification
+  aimm is now a core with plugins. Marketplaces, AI services and notification
   channels are now plugins you install from Settings > Plugins in the web UI. The
   Configure chat sets them up, and the web UI serves MCP at /mcp.
-  Release notes: https://github.com/unitysvc-labs/ai-marketplace-monitor/releases/tag/v1.0.0
+  Release notes: https://github.com/BoPeng/aimm-core/releases/tag/v0.1.5
 
 developer: Bo Peng
-website: https://github.com/unitysvc-labs/ai-marketplace-monitor
+website: https://github.com/BoPeng/aimm-core
 dependencies: []
 repo: https://github.com/BoPeng/aimm-core/tree/main/docker
-support: https://github.com/unitysvc-labs/ai-marketplace-monitor/issues
+support: https://github.com/BoPeng/aimm-core/issues
 
 port: 8467
 gallery: []
