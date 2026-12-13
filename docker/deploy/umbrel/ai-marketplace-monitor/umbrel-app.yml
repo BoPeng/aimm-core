@@ -1,0 +1,46 @@
+manifestVersion: 1
+id: ai-marketplace-monitor
+storage:
+  dataRoot: data
+category: automation
+name: AI Marketplace Monitor
+version: "1.0.0"
+tagline: Find marketplace deals with AI
+description: >-
+  AI Marketplace Monitor (aimm) watches online marketplaces for the items you describe,
+  has an AI rate each listing it finds against what you want, and tells you about the
+  good ones.
+
+
+  aimm is a small core plus plugins: marketplaces (such as eBay), AI services (OpenAI,
+  Anthropic, Ollama, UnitySVC and more) and notification channels (email, ntfy, Telegram,
+  Pushover and more). After installing, open the app, sign in with the username and
+  password Umbrel shows for it, and install the plugins you want from Settings > Plugins;
+  aimm restarts to load them. Then describe what you are looking for in the Configure
+  chat, or edit config.toml in the web UI.
+
+
+  The web UI also serves MCP at /mcp, so that Claude Code, Codex or another MCP client can
+  configure and use aimm.
+releaseNotes: >-
+  aimm 1.0 is a new core with plugins. Marketplaces, AI services and notification
+  channels are now plugins you install from Settings > Plugins in the web UI. The
+  Configure chat sets them up, and the web UI serves MCP at /mcp.
+  Release notes: https://github.com/unitysvc-labs/ai-marketplace-monitor/releases/tag/v1.0.0
+
+developer: Bo Peng
+website: https://github.com/unitysvc-labs/ai-marketplace-monitor
+dependencies: []
+repo: https://github.com/BoPeng/aimm-core/tree/main/docker
+support: https://github.com/unitysvc-labs/ai-marketplace-monitor/issues
+
+port: 8467
+gallery: []
+path: ""
+
+defaultUsername: umbrel
+defaultPassword: ""
+deterministicPassword: true
+
+submitter: Bo Peng
+submission: https://github.com/getumbrel/umbrel-apps/pull/6175

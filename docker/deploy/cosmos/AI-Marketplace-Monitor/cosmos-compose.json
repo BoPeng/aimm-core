@@ -1,0 +1,57 @@
+{
+  "minVersion": "0.9.13",
+  "cosmos-installer": {
+    "form": [
+      {
+        "name": "AIMM_WEBUI_PASSWORD",
+        "label": "Web UI password: the password of the web UI's admin user. Leave it empty to use the one aimm generates in webui-password in the data volume.",
+        "initialValue": "",
+        "type": "password"
+      },
+      {
+        "name": "TZ",
+        "label": "Time zone, for the daily digest (e.g. America/Chicago)",
+        "initialValue": "UTC",
+        "type": "text"
+      }
+    ]
+  },
+  "services": {
+    "{ServiceName}": {
+      "image": "ghcr.io/bopeng/ai-marketplace-monitor:latest",
+      "container_name": "{ServiceName}",
+      "restart": "unless-stopped",
+      "environment": [
+        "AIMM_WEBUI_PASSWORD={Context.AIMM_WEBUI_PASSWORD}",
+        "TZ={Context.TZ}"
+      ],
+      "labels": {
+        "cosmos-force-network-secured": "true",
+        "cosmos-auto-update": "true",
+        "cosmos-icon": "https://raw.githubusercontent.com/BoPeng/ai-marketplace-monitor/main/docs/icon.png"
+      },
+      "volumes": [
+        {
+          "source": "{ServiceName}-data",
+          "target": "/data",
+          "type": "volume"
+        }
+      ],
+      "routes": [
+        {
+          "name": "{ServiceName}",
+          "description": "Expose {ServiceName} to the web",
+          "useHost": true,
+          "target": "http://{ServiceName}:8467",
+          "mode": "SERVAPP",
+          "Timeout": 14400000,
+          "ThrottlePerMinute": 12000,
+          "BlockCommonBots": true,
+          "SmartShield": {
+            "Enabled": true
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "../app-info-schema.json",
+  "name": "AI Marketplace Monitor",
+  "available": true,
+  "exposable": true,
+  "dynamic_config": true,
+  "port": 8467,
+  "id": "ai-marketplace-monitor",
+  "tipi_version": 6,
+  "version": "1.0.0",
+  "categories": [
+    "automation"
+  ],
+  "description": "Watch online marketplaces for the items you describe, have an AI rate each listing, and get notified of good deals. Marketplaces, AI services and notification channels are plugins you install from the web UI.",
+  "short_desc": "Find marketplace deals with AI.",
+  "author": "BoPeng",
+  "source": "https://github.com/unitysvc-labs/ai-marketplace-monitor",
+  "form_fields": [
+    {
+      "type": "password",
+      "label": "Web UI password",
+      "hint": "Password of the web UI's admin user. Leave it empty to use the one aimm generates in webui-password in the app's data folder.",
+      "required": false,
+      "env_variable": "AIMM_WEBUI_PASSWORD"
+    }
+  ],
+  "supported_architectures": [
+    "arm64",
+    "amd64"
+  ],
+  "created_at": 1791566272207,
+  "updated_at": 1792461164546
+}

@@ -1,0 +1,23 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: ai-marketplace-monitor_web_1
+      APP_PORT: 8467
+
+  web:
+    image: ghcr.io/bopeng/ai-marketplace-monitor:1.0.0
+    restart: on-failure
+    stop_grace_period: 1m
+    # Chromium, for a browser marketplace plugin, needs more than Docker's default 64 MB
+    shm_size: 1gb
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      # the web UI's own sign-in, with the password Umbrel generates and shows for the app
+      AIMM_WEBUI_USERNAME: umbrel
+      AIMM_WEBUI_PASSWORD: ${APP_PASSWORD}
+    volumes:
+      # config.toml, the users' files, the cache, the logs and mcp-token
+      - ${APP_DATA_DIR}/data:/data

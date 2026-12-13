@@ -1,0 +1,81 @@
+name: ai-marketplace-monitor
+services:
+  ai-marketplace-monitor:
+    image: ghcr.io/bopeng/ai-marketplace-monitor:1.0.0
+    container_name: ai-marketplace-monitor
+    deploy:
+      resources:
+        reservations:
+          memory: 512M
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      TZ: $TZ
+      AIMM_WEBUI_PASSWORD: ""
+    network_mode: bridge
+    ports:
+      - target: 8467
+        published: "8467"
+        protocol: tcp
+    restart: unless-stopped
+    # Chromium, for a browser marketplace plugin, needs more than Docker's default 64 MB
+    shm_size: 1gb
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    x-casaos:
+      envs:
+        - container: AIMM_WEBUI_PASSWORD
+          description:
+            en_US: Password of the web UI's admin user. Leave it empty to use the one aimm generates in webui-password in the data folder.
+        - container: PUID
+          description:
+            en_US: User ID that owns the files in the data folder
+        - container: PGID
+          description:
+            en_US: Group ID that owns the files in the data folder
+        - container: TZ
+          description:
+            en_US: Time zone, for the daily digest
+      ports:
+        - container: "8467"
+          description:
+            en_US: Web UI port (also MCP, at /mcp)
+      volumes:
+        - container: /data
+          description:
+            en_US: config.toml, the users' files, the cache, the logs, webui-password and mcp-token
+
+x-casaos:
+  id: io.github.bopeng.ai-marketplace-monitor
+  version: "1.0.0"
+  architectures:
+    - amd64
+    - arm64
+  main: ai-marketplace-monitor
+  author: BoPeng
+  developer: BoPeng
+  category: AI
+  description:
+    en_US: |
+      AI Marketplace Monitor (aimm) watches online marketplaces for the items you describe, has an AI rate each listing it finds against what you want, and tells you about the good ones.
+
+      aimm is a small core plus plugins: marketplaces (such as eBay), AI services (OpenAI, Anthropic, Ollama, UnitySVC and more) and notification channels (email, ntfy, Telegram, Pushover and more). Install the ones you want from the web UI's Settings > Plugins; aimm restarts to load them.
+
+      Then describe what you are looking for in the Configure chat, or edit config.toml in the web UI. The web UI also serves MCP at /mcp, so Claude Code, Codex or another MCP client can configure and use aimm, with the token in mcp-token in the data folder.
+  tagline:
+    en_US: Find marketplace deals with AI
+  icon: https://cdn.jsdelivr.net/gh/BoPeng/ai-marketplace-monitor@main/docs/icon.png
+  thumbnail: https://cdn.jsdelivr.net/gh/BoPeng/ai-marketplace-monitor@main/docs/webui_screenshot.png
+  screenshot_link:
+    - https://cdn.jsdelivr.net/gh/BoPeng/ai-marketplace-monitor@main/docs/webui_screenshot.png
+  tips:
+    before_install:
+      en_US: |
+        Sign in to the web UI as admin, with the password you set in AIMM_WEBUI_PASSWORD or, if you leave it empty, the one in webui-password in the app's data folder (/DATA/AppData/ai-marketplace-monitor/data). Install the plugins you want from Settings > Plugins.
+  title:
+    en_US: AI Marketplace Monitor
+  index: /
+  port_map: "8467"
+  scheme: http
