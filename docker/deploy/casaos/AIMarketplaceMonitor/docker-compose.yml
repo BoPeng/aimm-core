@@ -1,7 +1,7 @@
 name: ai-marketplace-monitor
 services:
   ai-marketplace-monitor:
-    image: ghcr.io/bopeng/ai-marketplace-monitor:1.0.0
+    image: ghcr.io/bopeng/aimm:0.1.5
     container_name: ai-marketplace-monitor
     deploy:
       resources:
@@ -49,7 +49,7 @@ services:
 
 x-casaos:
   id: io.github.bopeng.ai-marketplace-monitor
-  version: "1.0.0"
+  version: "0.1.5"
   architectures:
     - amd64
     - arm64

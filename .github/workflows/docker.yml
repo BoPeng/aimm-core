@@ -2,13 +2,10 @@ name: docker
 
 # Builds and tests the Docker image on every pull request and push to main. When a GitHub
 # release vX.Y.Z is created (the release that publishes aimm-core X.Y.Z to PyPI), it also
-# pushes the image for amd64 and arm64 to ghcr.io/bopeng/ai-marketplace-monitor:X.Y.Z.
+# pushes the image for amd64 and arm64 to ghcr.io/bopeng/aimm, tagged X.Y.Z and latest.
 #
-# The tag must match the version in pyproject.toml. `latest` is not moved: the 0.10 releases
-# of the classic aimm are still the image's latest, and the app stores follow it.
-#
-# The ghcr.io package was created by BoPeng/ai-marketplace-monitor: give this repository
-# Write access in its Package settings > Manage Actions access before the first release.
+# The tag must match the version in pyproject.toml. The first push creates the ghcr.io package,
+# which is private: make it public in its Package settings once, so that users can pull it.
 on:
   pull_request:
   push:
@@ -97,6 +94,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/bopeng/ai-marketplace-monitor:${{ steps.version.outputs.release }}
+          tags: |
+            ghcr.io/bopeng/aimm:${{ steps.version.outputs.release }}
+            ghcr.io/bopeng/aimm:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

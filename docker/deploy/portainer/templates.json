@@ -5,7 +5,7 @@
       "type": 1,
       "title": "AI Marketplace Monitor",
       "name": "ai-marketplace-monitor",
-      "description": "Watch online marketplaces for the items you describe, have an AI rate each listing, and get notified of good deals. Marketplaces, AI services and notification channels are plugins you install from the web UI. Source: https://github.com/unitysvc-labs/ai-marketplace-monitor",
+      "description": "Watch online marketplaces for the items you describe, have an AI rate each listing, and get notified of good deals. Marketplaces, AI services and notification channels are plugins you install from the web UI. Source: https://github.com/BoPeng/aimm-core",
       "note": "Open the web UI on port 8467 and sign in as <b>admin</b> with the web UI password you entered here. Install the plugins you want from <b>Settings &gt; Plugins</b>, then describe what you are looking for in the <b>Configure</b> chat. The web UI also serves MCP at <code>/mcp</code>, with the token in <code>mcp-token</code>. config.toml, the users' files, the cache and the logs live in the named volume mounted at <code>/data</code>. See <a href=\"https://github.com/BoPeng/aimm-core/tree/main/docker\" target=\"_blank\">aimm-core</a>.",
       "categories": [
         "Productivity",
@@ -14,7 +14,7 @@
       ],
       "platform": "linux",
       "logo": "https://raw.githubusercontent.com/BoPeng/ai-marketplace-monitor/main/docs/icon.png",
-      "image": "ghcr.io/bopeng/ai-marketplace-monitor:latest",
+      "image": "ghcr.io/bopeng/aimm:latest",
       "restart_policy": "unless-stopped",
       "ports": [
         "8467:8467/tcp"

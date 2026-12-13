@@ -1,6 +1,6 @@
 # App store files
 
-Templates for self-hosted platforms that install this repository's Docker image of the modular aimm, `ghcr.io/bopeng/ai-marketplace-monitor` (the image name of classic aimm 0.10, so that the stores that list aimm keep working). Progress of each store is tracked in [BoPeng/ai-marketplace-monitor#417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417). For Docker Compose without an app store, see [`compose.yaml`](../compose.yaml) and the [Docker README](../README.md).
+Templates for self-hosted platforms that install this repository's Docker image of the modular aimm, `ghcr.io/bopeng/aimm`. It is a new image, not the classic aimm's `ghcr.io/bopeng/ai-marketplace-monitor` (0.10 and earlier, which keeps its own tags), so the templates here replace the 0.10 ones in the stores that list aimm. Progress of each store is tracked in [BoPeng/ai-marketplace-monitor#417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417). For Docker Compose without an app store, see [`compose.yaml`](../compose.yaml) and the [Docker README](../README.md).
 
 | Folder | Platform | Image tag |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Templates for self-hosted platforms that install this repository's Docker image 
 | [`truenas/ai-marketplace-monitor/`](truenas/ai-marketplace-monitor/) | TrueNAS SCALE apps (community train) | pinned by digest |
 | [`cosmos/AI-Marketplace-Monitor/`](cosmos/AI-Marketplace-Monitor/) | Cosmos Cloud servapps market | `latest` |
 
-The pinned templates name the first release of this image, `1.0.0`, which does not exist yet. Until a release pushes the image (see the `docker` workflow), the pinned templates cannot be installed; after it, pin each to the released version (and, for Umbrel and TrueNAS, its digest) by hand.
+The pinned templates name `0.1.5`, the version of aimm-core when they were written. Until a release pushes the image (see the `docker` workflow), they cannot be installed; after each release, pin them to it (and, for Umbrel and TrueNAS, to its digest) by hand.
 
 ## What every template sets
 
@@ -59,7 +59,7 @@ Portainer has no app store: it lists the templates of one URL, set in **Settings
 
 - To use it, set the templates URL to the raw URL of `deploy/portainer/templates.json` on `main` of this repository (once it is public), then deploy **AI Marketplace Monitor** from **App Templates**. This URL replaces Portainer's default list.
 - The 0.10 file (`BoPeng/ai-marketplace-monitor`'s `deploy/portainer/templates.json`) is a source of [Lissy93/portainer-templates](https://github.com/Lissy93/portainer-templates) and is submitted to Portainer's default list ([portainer/templates#280](https://github.com/portainer/templates/pull/280)). Point them at this file, or copy this file there, when the 1.0 image is released.
-- To use Docker Compose instead, paste [`compose.yaml`](../compose.yaml) (without its `build:` line, and with `AIMM_IMAGE=ghcr.io/bopeng/ai-marketplace-monitor:latest`) into **Stacks › Add stack** and enter the variables of `.env.example` under **Environment variables**. Portainer saves them in a file named `stack.env`, not `.env`.
+- To use Docker Compose instead, paste [`compose.yaml`](../compose.yaml) (without its `build:` line, and with `AIMM_IMAGE=ghcr.io/bopeng/aimm:latest`) into **Stacks › Add stack** and enter the variables of `.env.example` under **Environment variables**. Portainer saves them in a file named `stack.env`, not `.env`.
 
 ## Umbrel
 
@@ -67,7 +67,7 @@ Portainer has no app store: it lists the templates of one URL, set in **Settings
 
 To submit it, copy the folder to a fork of [getumbrel/umbrel-apps](https://github.com/getumbrel/umbrel-apps), include screenshots and the source logo in the PR body, and set `submission` to the pull request's URL (it names the 0.10 submission, [getumbrel/umbrel-apps#6175](https://github.com/getumbrel/umbrel-apps/pull/6175); update that pull request instead if it is still open). Keep `gallery: []` for the initial submission; the Umbrel team prepares and hosts the final store assets. Run `npm run lint:apps -- ai-marketplace-monitor --check-images` in the store repository before submitting. Follow the [current packaging guidance](https://github.com/getumbrel/umbrel-apps/blob/master/.agents/skills/umbrel-package-app/SKILL.md). To try it first, add the folder to a community app store of your own.
 
-Before the first release the compose file pins `1.0.0` without a digest, because the image does not exist yet; add the digest after the release.
+Before the first release the compose file pins `0.1.5` without a digest, because the image does not exist yet; add the digest after the release.
 
 ## Runtipi
 
@@ -75,7 +75,7 @@ Before the first release the compose file pins `1.0.0` without a digest, because
 
 ## TrueNAS SCALE
 
-[`truenas/ai-marketplace-monitor/`](truenas/ai-marketplace-monitor/) is an app for the community train of [truenas/apps](https://github.com/truenas/apps), made from its current apps: `app.yaml`, `item.yaml`, `ix_values.yaml` (the image pinned by digest), `questions.yaml` (the web UI username and password, and additional variables), and `templates/docker-compose.yaml` with test values. The catalog drops all capabilities by default; aimm starts as root with only `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID`, which its entrypoint needs to run as the configured user (`PUID`/`PGID`, the `apps` user 568 by default) and give it the data folder and aimm's installation. A permissions container also gives that user the data folder. (0.10 ran as `user: 568`, which in 1.0 would stop the web UI from installing plugins.)
+[`truenas/ai-marketplace-monitor/`](truenas/ai-marketplace-monitor/) is an app for the community train of [truenas/apps](https://github.com/truenas/apps), made from its current apps: `app.yaml`, `item.yaml`, `ix_values.yaml` (the image pinned by digest), `questions.yaml` (the web UI username and password, and additional variables), and `templates/docker-compose.yaml` with test values. The catalog drops all capabilities by default; aimm starts as root with only `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID`, which its entrypoint needs to run as the configured user (`PUID`/`PGID`, the `apps` user 568 by default) and give it the data folder and aimm's installation. A permissions container also gives that user the data folder. (0.10 ran as `user: 568`, which now would stop the web UI from installing plugins.)
 
 [`truenas/install-via-yaml.yaml`](truenas/install-via-yaml.yaml) is the same as a custom app, for **Install via YAML**, until the app is in the catalog.
 
@@ -87,7 +87,7 @@ To submit it, copy the folder to `ix-dev/community/` of a fork of truenas/apps. 
 
 ## Links and assets
 
-The icon and screenshot URLs point at the public 0.10 repository (`BoPeng/ai-marketplace-monitor`, `docs/icon.png` and `docs/webui_screenshot.png`); the screenshot shows 0.10's web UI and should be replaced with one of 1.0. Project and support links name the 1.0 core, [`unitysvc-labs/ai-marketplace-monitor`](https://github.com/unitysvc-labs/ai-marketplace-monitor), and the Unraid and Portainer URLs name this repository: they resolve for store users only once those repositories are public.
+The icon and screenshot URLs point at the public 0.10 repository (`BoPeng/ai-marketplace-monitor`, `docs/icon.png` and `docs/webui_screenshot.png`); the screenshot shows 0.10's web UI and should be replaced with one of the modular aimm. Project and support links name [`BoPeng/aimm-core`](https://github.com/BoPeng/aimm-core), and the Unraid and Portainer URLs name this repository: they resolve for store users only once those repositories are public.
 
 ## Validation and release readiness
 
@@ -95,4 +95,4 @@ These files are submission starting points; a successful parse or Docker smoke t
 
 Before submitting, validate in the target store repository and test installation, sign-in, installing a plugin from **Settings > Plugins** (which restarts aimm), configuration persistence, restart and image updates on that platform. Supply any platform-owned assets and generated files required by its current contribution guide.
 
-The `latest` templates (Unraid, Portainer, Cosmos) follow the image's `latest` tag, which the `docker` workflow does not move: it still holds classic aimm 0.10 (currently 0.10.17), whose settings differ from these templates'. Moving `latest` to the modular image is a separate, deliberate step; when it happens, users of the 0.10 templates get the modular aimm on their next update, the Facebook credentials do nothing there, `AIMM_WEBUI_AUTH=facebook` (the 0.10 Unraid and Portainer default) keeps the web UI from starting until it is changed to `local`, and no plugins are installed yet.
+The `latest` templates (Unraid, Portainer, Cosmos) follow the image's `latest` tag, which each release moves, so users get the newest aimm when they update through their container manager (Cosmos updates automatically).

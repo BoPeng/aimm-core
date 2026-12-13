@@ -10,8 +10,8 @@
     "mcp",
     "self-hosted"
   ],
-  "repository": "https://github.com/unitysvc-labs/ai-marketplace-monitor",
-  "image": "https://github.com/users/BoPeng/packages/container/package/ai-marketplace-monitor",
+  "repository": "https://github.com/BoPeng/aimm-core",
+  "image": "https://github.com/users/BoPeng/packages/container/package/aimm",
   "supported_architectures": [
     "amd64",
     "arm64"

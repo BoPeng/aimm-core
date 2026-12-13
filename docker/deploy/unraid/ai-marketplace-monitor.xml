@@ -1,13 +1,13 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>ai-marketplace-monitor</Name>
-  <Repository>ghcr.io/bopeng/ai-marketplace-monitor:latest</Repository>
-  <Registry>https://github.com/users/BoPeng/packages/container/package/ai-marketplace-monitor</Registry>
+  <Repository>ghcr.io/bopeng/aimm:latest</Repository>
+  <Registry>https://github.com/users/BoPeng/packages/container/package/aimm</Registry>
   <Network>bridge</Network>
   <Privileged>false</Privileged>
   <Shell>sh</Shell>
-  <Support>https://github.com/unitysvc-labs/ai-marketplace-monitor/issues</Support>
-  <Project>https://github.com/unitysvc-labs/ai-marketplace-monitor</Project>
+  <Support>https://github.com/BoPeng/aimm-core/issues</Support>
+  <Project>https://github.com/BoPeng/aimm-core</Project>
   <ReadMe>https://github.com/BoPeng/aimm-core/tree/main/docker</ReadMe>
   <Overview>AI Marketplace Monitor (aimm) watches online marketplaces for the items you describe, has an AI rate each listing it finds against what you want, and tells you about the good ones.&#xD;
 &#xD;
