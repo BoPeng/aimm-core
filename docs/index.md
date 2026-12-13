@@ -24,7 +24,7 @@ Any plugin can be added to any bundle the same way, and `aimm --version` lists w
 installed. (`aimm-core[ui]` is the earlier name of `base`.)
 
 Or run it in Docker, with the web UI, where the web UI's **Settings > Plugins** installs and
-removes plugins: see [aimm-docker](https://github.com/BoPeng/aimm-docker).
+removes plugins: see [the Docker image](https://github.com/BoPeng/aimm-core/tree/main/docker).
 
 ## Use
 
