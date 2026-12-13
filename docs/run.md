@@ -18,7 +18,7 @@ It needs Python 3.10 or higher. The configuration is `~/.aimm/config.toml` (`AIM
 
 ## Self-hosted: home lab and NAS
 
-aimm is meant to run around the clock on a home server or NAS, from the app store of your platform, or from a recipe where there is no store yet. Both install the generic image of the [Docker section](#docker), the web UI on port 8467 with a data folder at `/data`, and you add marketplaces, AI services and notification channels from **Settings > Plugins** in the web UI. The recipe of every platform sets the same things: the web UI's sign-in (the user `admin` and a generated password, in `webui-password` in the data folder), `PUID` and `PGID` where the platform has them, the time zone, and 1 GB of shared memory for the browser a marketplace plugin uses.
+aimm is meant to run around the clock on a home server or NAS, from the app store of your platform, or from a recipe where there is no store yet. Both install an image of the [Docker section](#docker), the web UI on port 8467 with a data folder at `/data`, and you add marketplaces, AI services and notification channels from **Settings > Plugins** in the web UI. The recipe of every platform sets the same things: the web UI's sign-in (the user `admin` and a generated password, in `webui-password` in the data folder), `PUID` and `PGID` where the platform has them, the time zone, and 1 GB of shared memory for the browser a marketplace plugin uses.
 
 Each platform has one of three statuses:
 
@@ -37,7 +37,7 @@ Each platform has one of three statuses:
 | **Synology and QNAP** | Recipe | Container Manager or Container Station with the [Compose file](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/docker-compose). Neither has an app store for Docker apps. |
 | **Runtipi** | Recipe | A custom app store: [`runtipi/`](https://github.com/BoPeng/ai-marketplace-monitor/tree/main/deploy/runtipi). No community store accepts outside submissions. |
 
-The recipes were tried on CasaOS, Portainer, Umbrel, TrueNAS and Cosmos, but not yet on a real Unraid, Synology or QNAP host. [Issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) tracks every platform; check it for what has been accepted since this page was written. The image is also on Docker Hub as `bopeng/ai-marketplace-monitor`, so that a NAS image search finds it. The recipes linked here and the stores install the classic image, `ghcr.io/bopeng/ai-marketplace-monitor`, which holds only the aimm 0.10 releases until the modular image of the [Docker section](#docker) is released; the recipes linked here are those of 0.10.
+The recipes were tried on CasaOS, Portainer, Umbrel, TrueNAS and Cosmos, but not yet on a real Unraid, Synology or QNAP host. [Issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) tracks every platform; check it for what has been accepted since this page was written. The image is also on Docker Hub as `bopeng/ai-marketplace-monitor`, so that a NAS image search finds it. The recipes linked in the table, and the stores that list aimm, still install the classic image, `ghcr.io/bopeng/ai-marketplace-monitor`, which holds only the aimm 0.10 releases and has the classic web UI. The recipes for the modular image, `ghcr.io/bopeng/aimm`, are in [`docker/deploy/`](https://github.com/BoPeng/aimm-core/tree/main/docker/deploy) of aimm-core, for the same platforms. They are not in any store yet: add one by hand the way the table describes, and expect the stores to move to them as the submissions in [issue 417](https://github.com/BoPeng/ai-marketplace-monitor/issues/417) are updated.
 
 ## Docker
 
@@ -45,10 +45,16 @@ There are two images, and **both can install more plugins while they run**. Open
 
 | Image | What it has | Status |
 | --- | --- | --- |
-| **Generic**, `ghcr.io/bopeng/aimm` | aimm with its web UI, configure chat and MCP server, and what a browser marketplace needs (Chromium's libraries, a virtual display, and VNC in the web UI's Browser page for a login or a CAPTCHA). Everything else is installed from **Settings > Plugins**. | Not published yet: the first release of aimm-core pushes it. It is a new image, not the classic aimm's `ghcr.io/bopeng/ai-marketplace-monitor` (0.10 and earlier, with the classic web UI and no modular plugins), which keeps its own tags. Its [Dockerfile](https://github.com/BoPeng/aimm-core/tree/main/docker) is in aimm-core. |
+| **Generic**, `ghcr.io/bopeng/aimm` | aimm with its web UI, configure chat and MCP server, and what a browser marketplace needs (Chromium's libraries, a virtual display, and VNC in the web UI's Browser page for a login or a CAPTCHA). Everything else is installed from **Settings > Plugins**. | Published: `ghcr.io/bopeng/aimm:0.1.5` and `latest`, for amd64 and arm64, and every release of aimm-core adds a tag of its version. It is a new image, not the classic aimm's `ghcr.io/bopeng/ai-marketplace-monitor` (0.10 and earlier, with the classic web UI and no modular plugins), which keeps its own tags. Its [Dockerfile and Compose file](https://github.com/BoPeng/aimm-core/tree/main/docker) are in aimm-core. |
 | **UnitySVC**, `ghcr.io/unitysvc-labs/aimm-unitysvc` | The same, with the UnitySVC AI, notifications and email, eBay and Facebook Marketplace already installed. | Published. |
 
-Run either with Docker Compose, mapping port 8467 and a data folder (`/data` in the container), which holds the configuration, the database and the logs. For the UnitySVC image, use the Compose files in the [`docker-compose/`](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose) folder of aimm-unitysvc:
+To try the generic image, run it with a data folder and open <http://localhost:8467>:
+
+```bash
+docker run -d --name aimm -p 8467:8467 -v "$HOME/.aimm-docker:/data" -e PUID=$(id -u) -e PGID=$(id -g) ghcr.io/bopeng/aimm:latest
+```
+
+The [Docker README](https://github.com/BoPeng/aimm-core/tree/main/docker) of aimm-core has its Compose file and settings. Or run either image with Docker Compose, mapping port 8467 and a data folder (`/data` in the container), which holds the configuration, the database and the logs. For the UnitySVC image, use the Compose files in the [`docker-compose/`](https://github.com/unitysvc-labs/aimm-unitysvc/tree/main/docker-compose) folder of aimm-unitysvc:
 
 ```bash
 cp .env.example .env && chmod 600 .env   # then edit .env: your keys and settings

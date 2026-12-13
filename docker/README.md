@@ -30,12 +30,13 @@ Open <http://localhost:8467> and sign in as `admin`, with the password in
 `docker/data/webui-password`. The data folder (`./data`, `/data` in the container) holds the
 base config `config.toml`, the tenants' files, the SQLite cache and the logs.
 
-Or, without Compose, from the root of the repository:
+To use the published image instead of building it, without Compose:
 
 ```bash
-docker build -t aimm .
-docker run -d -p 8467:8467 -v "$HOME/.ai-marketplace-monitor:/data" -e PUID=$(id -u) -e PGID=$(id -g) aimm
+docker run -d --name aimm -p 8467:8467 -v "$HOME/.aimm-docker:/data" -e PUID=$(id -u) -e PGID=$(id -g) ghcr.io/bopeng/aimm:latest
 ```
+
+Or build it from the root of the repository (`docker build -t aimm .`) and run `aimm` in its place.
 
 The other commands run in the container too (as the `aimm` user), e.g. the configure chat:
 
