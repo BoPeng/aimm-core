@@ -1,0 +1,102 @@
+name: docker
+
+# Builds and tests the Docker image on every pull request and push to main. When a GitHub
+# release vX.Y.Z is created (the release that publishes aimm-core X.Y.Z to PyPI), it also
+# pushes the image for amd64 and arm64 to ghcr.io/bopeng/ai-marketplace-monitor:X.Y.Z.
+#
+# The tag must match the version in pyproject.toml. `latest` is not moved: the 0.10 releases
+# of the classic aimm are still the image's latest, and the app stores follow it.
+#
+# The ghcr.io package was created by BoPeng/ai-marketplace-monitor: give this repository
+# Write access in its Package settings > Manage Actions access before the first release.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [created]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the release tag against the version
+        id: version
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          release=
+          if [[ "$REF" == refs/tags/* ]]; then
+            tag="${REF#refs/tags/}"
+            if [[ "$tag" != "v$version" ]]; then
+              echo "::error::The tag $tag does not match the version in pyproject.toml ($version)"
+              exit 1
+            fi
+            release="$version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      # amd64 only, loaded into the runner's Docker, to test before anything is pushed
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: aimm:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Test the image
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          data=$(mktemp -d)
+          docker run -d --name aimm-ci -p 127.0.0.1:8467:8467 --shm-size 1g \
+            -e PUID="$(id -u)" -e PGID="$(id -g)" -v "$data:/data" aimm:ci
+          trap 'docker logs aimm-ci; docker rm -f aimm-ci >/dev/null' EXIT
+          for _ in $(seq 60); do
+            if curl -fsS http://127.0.0.1:8467/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8467/api/health
+          echo
+          for _ in $(seq 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' aimm-ci)" = healthy ] && break
+            sleep 5
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' aimm-ci)" = healthy
+          test -s "$data/webui-password"
+          versions=$(docker exec aimm-ci aimm --version)
+          echo "$versions"
+          echo "$versions" | grep -qx "aimm-core $VERSION"
+
+      - if: steps.version.outputs.release != ''
+        uses: docker/setup-qemu-action@v3
+
+      - if: steps.version.outputs.release != ''
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        if: steps.version.outputs.release != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/bopeng/ai-marketplace-monitor:${{ steps.version.outputs.release }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

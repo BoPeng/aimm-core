@@ -6,3 +6,5 @@ dist/
 .mypy_cache/
 .ruff_cache/
 uv.lock
+docker/.env
+docker/data/

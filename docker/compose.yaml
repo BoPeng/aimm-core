@@ -1,0 +1,22 @@
+# AI Marketplace Monitor with its web UI: docker compose up -d, then open http://localhost:8467
+# (sign in as admin with the password in ./data/webui-password); run it from this folder.
+services:
+  aimm:
+    container_name: aimm
+    image: ${AIMM_IMAGE:-aimm:dev}
+    build:
+      context: ..
+    restart: unless-stopped
+    ports:
+      - "${AIMM_PORT:-8467}:8467"
+    volumes:
+      # the base config (config.toml), the tenants' files, the cache and the logs
+      - ${AIMM_DATA:-./data}:/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    # Chromium (for a browser marketplace) needs more than Docker's default 64 MB
+    shm_size: 1gb
