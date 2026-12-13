@@ -17,6 +17,8 @@ so that the app stores that list aimm keep working. A release `vX.Y.Z` of aimm-c
 `ghcr.io/bopeng/ai-marketplace-monitor:X.Y.Z` (amd64 and arm64), after building and testing
 it. `latest` stays on the classic aimm 0.10.17 until it is decided to move it.
 
+Templates for self-hosted app stores (Unraid, CasaOS, Portainer, Umbrel, Runtipi, TrueNAS SCALE, Cosmos) are in [`deploy/`](deploy/).
+
 ## Run
 
 ```bash

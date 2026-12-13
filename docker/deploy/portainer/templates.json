@@ -1,0 +1,70 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 1,
+      "title": "AI Marketplace Monitor",
+      "name": "ai-marketplace-monitor",
+      "description": "Watch online marketplaces for the items you describe, have an AI rate each listing, and get notified of good deals. Marketplaces, AI services and notification channels are plugins you install from the web UI. Source: https://github.com/unitysvc-labs/ai-marketplace-monitor",
+      "note": "Open the web UI on port 8467 and sign in as <b>admin</b> with the web UI password you entered here. Install the plugins you want from <b>Settings &gt; Plugins</b>, then describe what you are looking for in the <b>Configure</b> chat. The web UI also serves MCP at <code>/mcp</code>, with the token in <code>mcp-token</code>. config.toml, the users' files, the cache and the logs live in the named volume mounted at <code>/data</code>. See <a href=\"https://github.com/BoPeng/aimm-core/tree/main/docker\" target=\"_blank\">aimm-core</a>.",
+      "categories": [
+        "Productivity",
+        "Tools",
+        "AI"
+      ],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/BoPeng/ai-marketplace-monitor/main/docs/icon.png",
+      "image": "ghcr.io/bopeng/ai-marketplace-monitor:latest",
+      "restart_policy": "unless-stopped",
+      "ports": [
+        "8467:8467/tcp"
+      ],
+      "volumes": [
+        {
+          "container": "/data"
+        }
+      ],
+      "env": [
+        {
+          "name": "AIMM_WEBUI_PASSWORD",
+          "label": "Web UI password",
+          "description": "Password of the web UI's admin user. Leave it empty to use the one aimm generates in webui-password in the data volume."
+        },
+        {
+          "name": "TZ",
+          "label": "Time zone",
+          "description": "For the daily digest, e.g. America/Chicago.",
+          "default": "UTC"
+        },
+        {
+          "name": "AIMM_WEBUI_AUTH",
+          "label": "Web UI sign-in",
+          "description": "Who signs you in to the web UI. Behind a reverse proxy that signs users in, see the aimm-webui README for the variables each mode needs.",
+          "select": [
+            {
+              "text": "aimm, with the web UI password above",
+              "value": "local",
+              "default": true
+            },
+            {
+              "text": "Authelia (Remote-User header)",
+              "value": "authelia"
+            },
+            {
+              "text": "Authentik (signed token)",
+              "value": "authentik"
+            },
+            {
+              "text": "Cloudflare Access (signed token)",
+              "value": "cloudflare"
+            },
+            {
+              "text": "Any reverse proxy (no check)",
+              "value": "proxy"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

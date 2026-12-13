@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "$schema": "https://schemas.runtipi.io/v2/dynamic-compose.json",
+  "services": [
+    {
+      "name": "ai-marketplace-monitor",
+      "image": "ghcr.io/bopeng/ai-marketplace-monitor:1.0.0",
+      "isMain": true,
+      "internalPort": 8467,
+      "environment": [
+        {
+          "key": "TZ",
+          "value": "${TZ}"
+        },
+        {
+          "key": "AIMM_WEBUI_PASSWORD",
+          "value": "${AIMM_WEBUI_PASSWORD}"
+        }
+      ],
+      "volumes": [
+        {
+          "hostPath": "${APP_DATA_DIR}/data",
+          "containerPath": "/data"
+        }
+      ],
+      "shmSize": "1gb"
+    }
+  ]
+}

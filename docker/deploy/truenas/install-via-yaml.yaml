@@ -1,0 +1,31 @@
+# AI Marketplace Monitor as a TrueNAS custom app, until it is in the TrueNAS app catalog.
+#
+# 1. Datasets: add a dataset named "aimm" with the "Apps" preset (owned by the apps user, 568).
+# 2. Apps > Discover Apps > (menu next to Custom App) > Install via YAML: name it "aimm" and
+#    paste this file. Replace <pool> with your pool's name and fill in your values.
+#    Write any $ in a value as $$.
+# 3. Save, then open http://<TrueNAS address>:8467 and sign in as admin. Install the plugins
+#    you want from Settings > Plugins.
+#
+# See https://github.com/BoPeng/aimm-core/tree/main/docker
+services:
+  aimm:
+    image: ghcr.io/bopeng/ai-marketplace-monitor:latest
+    restart: unless-stopped
+    # The container starts as root only to run aimm as PUID:PGID, the apps user and group that
+    # own the dataset; it also gives that user aimm's installation, so that the web UI can
+    # install plugins. Do not set `user:`, or plugins cannot be installed.
+    environment:
+      PUID: "568"
+      PGID: "568"
+      TZ: "America/Chicago"
+      # the web UI's admin password; leave it empty to use the one aimm generates in
+      # webui-password in the dataset
+      AIMM_WEBUI_PASSWORD: ""
+    ports:
+      - "8467:8467"
+    # Chromium, for a browser marketplace plugin, needs more than Docker's default 64 MB
+    shm_size: 1gb
+    volumes:
+      # config.toml, the users' files, the cache, the logs, webui-password and mcp-token
+      - /mnt/<pool>/aimm:/data

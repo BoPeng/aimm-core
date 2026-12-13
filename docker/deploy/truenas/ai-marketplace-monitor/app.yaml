@@ -1,0 +1,50 @@
+app_version: 1.0.0
+capabilities:
+- description: AI Marketplace Monitor is able to change file ownership arbitrarily
+  name: CHOWN
+- description: AI Marketplace Monitor is able to bypass permission checks for its files
+  name: DAC_OVERRIDE
+- description: AI Marketplace Monitor is able to bypass permission checks for its files' owner
+  name: FOWNER
+- description: AI Marketplace Monitor is able to change group ID of processes
+  name: SETGID
+- description: AI Marketplace Monitor is able to change user ID of processes
+  name: SETUID
+categories:
+- productivity
+changelog_url: https://github.com/unitysvc-labs/ai-marketplace-monitor/releases
+date_added: '2026-10-09'
+description: Watch online marketplaces for the items you describe, have an AI rate each
+  listing, and get notified of good deals. Marketplaces, AI services and notification
+  channels are plugins you install from the web UI.
+home: https://github.com/unitysvc-labs/ai-marketplace-monitor
+host_mounts: []
+icon: https://raw.githubusercontent.com/BoPeng/ai-marketplace-monitor/main/docs/icon.png
+keywords:
+- marketplace
+- deals
+- ai
+- notifications
+- mcp
+lib_version: 2.3.15
+lib_version_hash: 418b1697e018a564438ced4d735f4ced3ea16cc9fa74971a6040e769c80a66e5
+maintainers:
+- email: bo.peng@unitysvc.com
+  name: Bo Peng
+  url: https://github.com/unitysvc-labs/ai-marketplace-monitor
+name: ai-marketplace-monitor
+run_as_context:
+- description: Container [ai-marketplace-monitor] starts as root user and group, then runs
+    aimm as the user and group set in the app's configuration (568:568 by default).
+  gid: 0
+  group_name: Host group is [root]
+  uid: 0
+  user_name: Host user is [root]
+screenshots:
+- https://raw.githubusercontent.com/BoPeng/ai-marketplace-monitor/main/docs/webui_screenshot.png
+sources:
+- https://github.com/unitysvc-labs/ai-marketplace-monitor
+- https://github.com/BoPeng/aimm-core/tree/main/docker
+title: AI Marketplace Monitor
+train: community
+version: 1.1.0
