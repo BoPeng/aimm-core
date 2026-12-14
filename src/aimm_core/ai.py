@@ -35,6 +35,7 @@ from typing import (
     List,
     Mapping,
     Optional,
+    Sequence,
     Tuple,
     Type,
     TypeVar,
@@ -234,7 +235,9 @@ class AIConfig(BaseConfig):
     base_url: str | None = None
     max_retries: int = 10
     timeout: int | None = None
-    use_images: bool = True
+    # whether to send the listing's photo: True (or 1) sends the first one, False (or 0) none,
+    # and a number sends up to that many
+    use_images: bool | int = True
     # the most requests the service accepts, e.g. "15/minute"; sent evenly spaced
     rate_limit: str | None = None
 
@@ -292,8 +295,17 @@ class AIConfig(BaseConfig):
             ) from None
 
     def handle_use_images(self: "AIConfig") -> None:
-        if not isinstance(self.use_images, bool):
-            raise ValueError("AIConfig requires a boolean use_images.")
+        if isinstance(self.use_images, bool):
+            return
+        if not isinstance(self.use_images, int) or self.use_images < 0:
+            raise ValueError(
+                "AIConfig requires use_images to be true, false or a number of photos (0 or more)."
+            )
+
+    @property
+    def image_count(self: "AIConfig") -> int:
+        """How many photos of a listing to send: 0 for none, 1 for the first one."""
+        return int(self.use_images)
 
 
 TAIConfig = TypeVar("TAIConfig", bound=AIConfig)
@@ -307,6 +319,11 @@ EVALUATE_SYSTEM = (
 IMAGE_NOTE = (
     "The listing's main photo is attached. Use it to check what is actually being sold "
     "(for example a case, cover or accessory instead of the device) and its visible condition."
+)
+IMAGES_NOTE = (
+    "The listing's photos are attached, the first being its main photo. Use them to check what "
+    "is actually being sold (for example a case, cover or accessory instead of the device) and "
+    "its visible condition."
 )
 
 
@@ -401,6 +418,9 @@ class AIBackend(Provider, Generic[TAIConfig]):
     default_model: ClassVar[str | None] = None
     # longest side of the listing photo this backend sends
     image_max_side: ClassVar[int] = IMAGE_MAX_SIDE
+    # whether ``complete`` takes more photos in ``images``; without it only the first photo of
+    # a listing is sent, whatever ``use_images`` says
+    multiple_images: ClassVar[bool] = False
 
     # --- hooks: guidance other packages read, as data ----------------------------------------
     # Each has a neutral default; a plugin overrides the ones it supports.
@@ -457,6 +477,7 @@ class AIBackend(Provider, Generic[TAIConfig]):
         prompt: str,
         image: ListingImage | None = None,
         timeout: float | None = None,
+        images: Sequence[ListingImage] = (),
     ) -> str:
         """Send one request and return the AI's answer, as text.
 
@@ -464,6 +485,10 @@ class AIBackend(Provider, Generic[TAIConfig]):
         is the listing photo to attach (the prompt already mentions it). ``timeout`` is the
         longest the request may take in seconds (None: the provider's default). Set
         ``last_usage`` to the tokens used, if the service reports them.
+
+        ``images`` are further photos of the listing, to attach after ``image``. They are sent
+        only to a backend with ``multiple_images = True``, and only when ``use_images`` asks
+        for more than one photo; other backends need not take the argument.
 
         Raise an exception if the request fails: one with ``status_code`` 429 (on itself or
         its ``response``) is rate limited, and retried after the wait the response asks for.
@@ -559,6 +584,27 @@ class AIBackend(Provider, Generic[TAIConfig]):
                     f"""{hilight("[AI-Error]", "fail")} Could not download the photo of {hilight(listing.title)}, evaluating its text only: {e}"""
                 )
             return None
+
+    def listing_more_images(self: "AIBackend", listing: Listing) -> List[ListingImage]:
+        """The listing's photos after the first, as many as ``use_images`` asks for.
+
+        None unless the backend takes several photos. A photo that cannot be downloaded is
+        left out.
+        """
+        count = self.config.image_count
+        if count < 2 or not self.multiple_images:
+            return []
+        urls = [u for u in dict.fromkeys(listing.images) if u and u != listing.image]
+        images: List[ListingImage] = []
+        for url in urls[: count - 1]:
+            try:
+                images.append(fetch_listing_image(url, self.image_max_side))
+            except Exception as e:
+                if self.logger:
+                    self.logger.warning(
+                        f"""{hilight("[AI-Error]", "fail")} Could not download a photo of {hilight(listing.title)}, leaving it out: {e}"""
+                    )
+        return images
 
     def get_prompt(
         self: "AIBackend",
@@ -678,16 +724,29 @@ class AIBackend(Provider, Generic[TAIConfig]):
         retries = 0
         last_error: Exception | None = None
         image = self.listing_image(listing)
+        more = self.listing_more_images(listing) if image is not None else []
         while retries < self.config.max_retries:
             self.connect()
             self.wait_for_rate_limit()
             self.last_usage = None
             try:
+                if image is None:
+                    return self.complete(
+                        EVALUATE_SYSTEM, prompt, image, timeout=self.config.timeout
+                    )
+                if not more:
+                    return self.complete(
+                        EVALUATE_SYSTEM,
+                        f"{prompt}\n{IMAGE_NOTE}",
+                        image,
+                        timeout=self.config.timeout,
+                    )
                 return self.complete(
                     EVALUATE_SYSTEM,
-                    f"{prompt}\n{IMAGE_NOTE}" if image is not None else prompt,
+                    f"{prompt}\n{IMAGES_NOTE}",
                     image,
                     timeout=self.config.timeout,
+                    images=more,
                 )
             except KeyboardInterrupt:
                 raise
@@ -701,6 +760,7 @@ class AIBackend(Provider, Generic[TAIConfig]):
                             f"""{hilight("[AI-Error]", "fail")} {self.config.name} failed to evaluate {hilight(listing.title)} with image, retrying without image: {e}"""
                         )
                     image = None
+                    more = []
                     continue
                 if self.logger:
                     self.logger.error(

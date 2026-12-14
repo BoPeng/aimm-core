@@ -1,5 +1,5 @@
 from dataclasses import asdict, dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple, Type
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Type
 
 from .utils import CacheType, hash_dict
 
@@ -34,6 +34,9 @@ class Listing:
     # where the marketplace says; "" otherwise. Not part of the hash.
     post_date: str = ""
     delivery: str = ""
+    # the URLs of the listing's photos, where the marketplace gives them (``image`` is the main
+    # one, and may or may not be among them). Not part of the hash.
+    images: List[str] = field(default_factory=list)
 
     @property
     def seller_state(self: "Listing") -> str:
@@ -62,6 +65,7 @@ class Listing:
                     "seller_parsed",
                     "post_date",
                     "delivery",
+                    "images",
                 )
             }
         )

@@ -18,7 +18,7 @@ import copy
 import re
 from dataclasses import dataclass
 from logging import Logger
-from typing import Any, ClassVar, Dict, List, Tuple, Type
+from typing import Any, ClassVar, Dict, List, Sequence, Tuple, Type
 
 from ..ai import AIBackend, AIConfig, ListingImage, supported_ai_backends
 from ..channels import supported_channels
@@ -201,6 +201,7 @@ class DemoAI(AIBackend):
     type_description = "an AI service for tests"
     config_class = DemoAIConfig
     default_model = "demo-model"
+    multiple_images = True
 
     def __init__(self: "DemoAI", config: AIConfig, logger: Logger | None = None) -> None:
         super().__init__(config, logger)
@@ -208,7 +209,7 @@ class DemoAI(AIBackend):
         # default answer
         self.answers: List[Any] = []
         self.default_answer = "Rating 4: Good match."
-        # each request: system, prompt, image, timeout
+        # each request: system, prompt, image, timeout, further images
         self.requests: List[Dict[str, Any]] = []
         self.connects = 0
 
@@ -223,9 +224,16 @@ class DemoAI(AIBackend):
         prompt: str,
         image: ListingImage | None = None,
         timeout: float | None = None,
+        images: Sequence[ListingImage] = (),
     ) -> str:
         self.requests.append(
-            {"system": system, "prompt": prompt, "image": image, "timeout": timeout}
+            {
+                "system": system,
+                "prompt": prompt,
+                "image": image,
+                "timeout": timeout,
+                "images": list(images),
+            }
         )
         answer = self.answers.pop(0) if self.answers else self.default_answer
         if isinstance(answer, Exception):
