@@ -141,7 +141,7 @@ Every `[ai.*]` section has these options; a subclass adds the service's own (wit
 | `base_url` | `None` | Another address of the service (a proxy, a compatible server). |
 | `timeout` | `None` | Seconds a request may take; passed to `complete` as `timeout`. |
 | `max_retries` | `10` | Tries of a request before aimm gives up on this service for the listing. |
-| `use_images` | `True` | Whether to send the listing's photo. |
+| `use_images` | `True` | The listing's photos to send: `true` (or `1`) the first one, `false` (or `0`) none, a number up to that many. More than one is sent only to a backend with `multiple_images = True`. |
 | `rate_limit` | `None` | The most requests the service accepts, e.g. `"15/minute"`, `"1000/hour"`; aimm spaces requests evenly. |
 
 Two class attributes of the config class handle the key:
@@ -164,6 +164,7 @@ which belongs to the default server; aimm-anthropic refuses a `base_url` without
 | `display_name`, `type_description` | `""` | How aimm and the configure chat name it. |
 | `is_default` | `False` | The provider of a section that names none when several are installed. |
 | `image_max_side` | `800` | The longest side, in pixels, of the photo aimm sends. aimm-anthropic uses 400 to keep a photo's tokens down. |
+| `multiple_images` | `False` | Whether `complete` takes `images`, more photos of the listing. Without it only the first photo is sent, whatever `use_images` says. |
 | `thread_safe` | `False` | Whether one instance may be called from several threads at once. |
 
 The engine makes the instance as `cls(config=config, logger=logger)`: keep that signature if you
@@ -184,7 +185,7 @@ Import an SDK inside `connect`, not at module level: every `aimm` command loads 
 
 ### complete
 
-`complete(system, prompt, image=None, timeout=None)` sends one request and returns the answer as
+`complete(system, prompt, image=None, timeout=None, images=())` sends one request and returns the answer as
 text:
 
 | Argument | Meaning |
@@ -193,6 +194,7 @@ text:
 | `prompt` | The user's message. When there is a photo, it already says so. |
 | `image` | The listing's photo, a `ListingImage`, or `None`. |
 | `timeout` | The longest the request may take, in seconds; `None` for the service's default. Use a default of your own, never none at all. |
+| `images` | Further photos of the listing, after `image`. Only a backend with `multiple_images = True` is given the argument, and only when `use_images` is a number above 1; attach them the way you attach `image`. |
 
 `ListingImage` has `media_type` (`"image/jpeg"`), `data` (base64) and `data_url`
 (`data:image/jpeg;base64,...`). aimm downloads the photo and sends it as data, because
@@ -214,8 +216,8 @@ When a listing is rated (`AIBackend.evaluate`, which you do not override):
 1. The prompt is written (`get_prompt`): what the user wants, the listing, the seller, and how
    to answer: a last line `Rating <1-5>: <summary>`.
 2. A cached answer for the same listing, item and prompt options is used if there is one.
-3. The photo is downloaded, if `use_images` and the listing has one; a photo that cannot be
-   downloaded is left out.
+3. The photos are downloaded, as many as `use_images` asks for (the listing's `image`, then its
+   `images`); a photo that cannot be downloaded is left out.
 4. Each try: `connect()`, the wait for `rate_limit`, then `complete(...)`.
 5. The answer is parsed (`parse_answer`). An answer without a rating is an error: aimm moves
    on to the item's next AI section.
@@ -234,7 +236,7 @@ is left out of the digest.
 | The error | aimm |
 | --- | --- |
 | has `status_code` 429 (on itself, or on its `response`) | waits as long as the response's `retry-after-ms` or `retry-after` header says (seconds or an HTTP date; 5 seconds without one), then tries again. A wait longer than 300 seconds (a used-up daily quota) gives up on this service for the listing. |
-| anything else, with a photo | tries once more without the photo (the model may not read images); this try is not counted. |
+| anything else, with photos | tries once more without any photo (the model may not read images); this try is not counted. |
 | anything else | waits 5 seconds and tries again, up to `max_retries` tries. |
 
 So:

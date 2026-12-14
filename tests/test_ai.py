@@ -23,6 +23,7 @@ from aimm_core.ai import (
     EVALUATE_SYSTEM,
     IMAGE_MAX_SIDE,
     IMAGE_NOTE,
+    IMAGES_NOTE,
     SUMMARY_RETRIES,
     SUMMARY_SYSTEM,
     SUMMARY_TIMEOUT,
@@ -223,6 +224,101 @@ def test_evaluate_without_a_photo(
     ai.evaluate(listing, item_config, marketplace_config)
     (request,) = ai.requests
     assert request["image"] is None and IMAGE_NOTE not in request["prompt"]
+
+
+def photos(listing: Listing, n: int) -> None:
+    listing.image = "https://example.com/1.jpg"
+    listing.images = [f"https://example.com/{i}.jpg" for i in range(1, n + 1)]
+
+
+def test_use_images_is_true_false_or_a_number() -> None:
+    assert [AIConfig(name="a", use_images=v).image_count for v in (True, False, 0, 1, 3)] == [
+        1,
+        0,
+        0,
+        1,
+        3,
+    ]
+    for bad in (-1, "3", 1.5, None):
+        with pytest.raises(ValueError, match="use_images"):
+            AIConfig(name="a", use_images=bad)  # type: ignore[arg-type]
+
+
+def test_evaluate_sends_up_to_the_number_of_photos(
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
+    photo_get: MagicMock,
+) -> None:
+    photos(listing, 5)  # the first is also the main photo
+    ai = demo_ai(use_images=3)
+    ai.evaluate(listing, item_config, marketplace_config)
+    (request,) = ai.requests
+    assert request["prompt"].endswith(f"\n{IMAGES_NOTE}")
+    assert isinstance(request["image"], ListingImage) and len(request["images"]) == 2
+    assert photo_get.call_count == 3
+
+
+def test_one_photo_sends_no_more(
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
+    photo_get: MagicMock,
+) -> None:
+    photos(listing, 5)
+    for use_images in (True, 1):
+        ai = demo_ai(use_images=use_images)
+        ai.evaluate(listing, item_config, marketplace_config)
+        assert ai.requests[0]["images"] == []
+        assert ai.requests[0]["prompt"].endswith(f"\n{IMAGE_NOTE}")
+
+
+def test_a_backend_that_takes_one_photo_is_sent_one(
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
+    photo_get: MagicMock,
+) -> None:
+    class OnePhoto(DemoAI):
+        multiple_images = False
+
+    photos(listing, 5)
+    ai = OnePhoto(DemoAIConfig(name="one", use_images=3))
+    ai.evaluate(listing, item_config, marketplace_config)
+    assert ai.requests[0]["images"] == [] and photo_get.call_count == 1
+
+
+def test_a_photo_that_cannot_be_downloaded_is_left_out(
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    good = SimpleNamespace(content=_photo(), raise_for_status=lambda: None)
+
+    def get(url: str, **kwargs: Any) -> Any:
+        if url.endswith("/2.jpg"):
+            raise OSError("403")
+        return good
+
+    monkeypatch.setattr(ai_module.requests, "get", get)
+    photos(listing, 3)
+    ai = demo_ai(use_images=3)
+    ai.evaluate(listing, item_config, marketplace_config)
+    assert len(ai.requests[0]["images"]) == 1  # photo 2 is missing, 3 is sent
+
+
+def test_a_failed_request_is_tried_again_without_any_photo(
+    listing: Listing,
+    item_config: DemoItemConfig,
+    marketplace_config: DemoMarketplaceConfig,
+    photo_get: MagicMock,
+) -> None:
+    photos(listing, 3)
+    ai = demo_ai(use_images=3)
+    ai.answers = [RuntimeError("no images"), "Rating 4: Fine."]
+    ai.evaluate(listing, item_config, marketplace_config)
+    assert ai.requests[1]["image"] is None and ai.requests[1]["images"] == []
 
 
 def counted(store: StoreScope, item: CounterItem) -> int:
